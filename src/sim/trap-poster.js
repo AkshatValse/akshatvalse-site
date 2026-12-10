@@ -7,16 +7,16 @@
  * ymax, and the fill is a horizontal gradient with hard stops wherever the
  * bin's follow-up hit fraction changes level. Levels match the live canvas
  * (src/scripts/trap.client.js): 33 of them on cividis, no hits = navy and
- * all hits = yellow. Each stop also carries `d`, its color on the dark scheme's
- * range of the map (cividis.js, DARK_FLOOR).
+ * all hits = yellow. Each stop also carries `d`, its color on the dark
+ * scheme's map, dusk (cividis.js): no hits = indigo, all hits = peach.
  */
 
 import { hitFraction } from './trap.js';
-import { cividisFrom, DARK_FLOOR } from './cividis.js';
+import { seqColor, DARK } from './cividis.js';
 
 export const LEVELS = 32;
 
-export const hex = (t, floor = 0) => '#' + cividisFrom(t, floor).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+export const hex = (t, dark = false) => '#' + seqColor(t, dark).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 /** Paths and gradient stops for one lane's bins. Null colors mean "no follow-up turns in the bin". */
 export function laneGeometry(bins, ymax) {
@@ -33,7 +33,7 @@ export function laneGeometry(bins, ymax) {
   });
   const stops = runs.flatMap(([a, b, lv]) => {
     const c = lv === null ? null : hex(lv / LEVELS);
-    const d = lv === null ? null : hex(lv / LEVELS, DARK_FLOOR);
+    const d = lv === null ? null : hex(lv / LEVELS, DARK);
     return [{ o: a / nBins, c, d }, { o: b / nBins, c, d }];
   });
   return { nBins, line, area: `${line}V100H0Z`, stops };

@@ -26,7 +26,8 @@ and must not change. The dark scheme follows the reader's system setting
 Clarity's own colours. Colours come from the tokens; a component that needs its
 own dark rule keeps it next to its light one. Canvases read the tokens and
 repaint on a scheme change through `src/scripts/scheme.js`; on black they use
-cividis from `DARK_FLOOR` up (`src/sim/cividis.js`). `scripts/gen-posters.mjs`
+dusk (`src/sim/cividis.js`), a map made of the cover art's indigo, violet,
+lavender and peach, in place of cividis. `scripts/gen-posters.mjs`
 renders the raster posters once per scheme; `<picture>` picks the dark one with
 a `media` source. Figures exported on white (`img.fig`) are inverted with their
 hue kept.

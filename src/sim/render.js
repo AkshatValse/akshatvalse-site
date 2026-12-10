@@ -6,7 +6,7 @@
  */
 
 import { V, TWO_PI } from './hero.js';
-import { cividisFrom } from './cividis.js';
+import { seqColor } from './cividis.js';
 
 /** Contour level spacing in units of V. */
 export const LEVEL_SPACING = 0.5;
@@ -112,8 +112,9 @@ export function contourFieldRGBA(w, h, box, fieldGrad, rgb, opts = {}) {
  *
  * Light mode passes `reverse` = false: the wells (V = -2), where most
  * particles sit, land on the navy end of cividis, which has contrast against
- * the white page. Dark mode passes true (--sim-reverse in global.css), so the
- * wells land on the yellow end against the black page.
+ * the white page. Dark mode keeps the same order (--sim-reverse is 0 there
+ * too): on dusk the wells are its indigo end, 4.2:1 on black, and the ridges
+ * its peach.
  */
 export function heroRamp(v, reverse) {
   const t = (v + 2) / 4;
@@ -121,11 +122,11 @@ export function heroRamp(v, reverse) {
 }
 
 /** Precompute `n` colors of the ramp as [r,g,b] triples. */
-export function rampTable(n, reverse, floor = 0) {
+export function rampTable(n, reverse, dark = false) {
   const out = new Array(n);
   for (let i = 0; i < n; i++) {
     const v = -2 + (4 * i) / (n - 1);
-    out[i] = cividisFrom(heroRamp(v, reverse), floor);
+    out[i] = seqColor(heroRamp(v, reverse), dark);
   }
   return out;
 }

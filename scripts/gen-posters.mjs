@@ -26,7 +26,7 @@ import sharp from 'sharp';
 
 import { HeroSim, HERO_DEFAULTS } from '../src/sim/hero.js';
 import { contourRGBA, contourFieldRGBA, rampTable, rampIndex, splatDisc, flattenOnto } from '../src/sim/render.js';
-import { cividis, cividisFrom, DARK_FLOOR } from '../src/sim/cividis.js';
+import { cividis, seqColor, DARK } from '../src/sim/cividis.js';
 import { DiffusionSampler, DIFFUSION_DEFAULTS } from '../src/sim/diffusion.js';
 import { BOX, energy, energyGrad } from '../src/sim/mixture.js';
 import { DiffusivitySim, D_EFF_EXACT } from '../src/sim/diffusivity.js';
@@ -66,7 +66,7 @@ function tokens(scheme) {
     simBg: hex(get('sim-bg')),
     simContour: hex(get('sim-contour')),
     reverse: get('sim-reverse') === '1',
-    floor: scheme === 'dark' ? DARK_FLOOR : 0,
+    dark: scheme === 'dark',
   };
 }
 
@@ -104,7 +104,7 @@ async function heroPoster(scheme) {
   const lead = Math.round(START_TIME / sim.dt) - TRAIL_FRAMES * STEPS_PER_FRAME;
   sim.advance(Math.max(0, lead));
 
-  const ramp = rampTable(RAMP_STEPS, tk.reverse, tk.floor);
+  const ramp = rampTable(RAMP_STEPS, tk.reverse, tk.dark);
   const sx = HERO_W / sim.spanX, sy = HERO_H / sim.spanY;
   const r = 2.0;
 
@@ -177,7 +177,7 @@ async function diffusionPoster(scheme) {
   for (let i = 0; i < sim.n; i++) {
     const u = (energy(sim.x[i], sim.y[i]) - PHI_MIN) / ENERGY_SPAN;
     const t = u < 0 ? 0 : u > 1 ? 1 : u;
-    const c = cividisFrom(tk.reverse ? 1 - t : t, tk.floor);
+    const c = seqColor(tk.reverse ? 1 - t : t, tk.dark);
     splatDisc(buf, DIF_W, DIF_H, (sim.x[i] - BOX.x0) * sx, (BOX.y1 - sim.y[i]) * sy, 2.0, c, 1);
   }
 
@@ -301,13 +301,13 @@ const rtY = (v) =>
   ((Math.log10(v) - Math.log10(P_MIN)) / (Math.log10(P_MAX) - Math.log10(P_MIN))) *
     (SVG_H - RT_PAD.t - RT_PAD.b);
 
-/** Relative standard error mapped through cividis, as a hex string. */
-function rseHex(rse, floor = 0) {
+/** Relative standard error on the scheme's map (cividis, or dusk in dark), as a hex string. */
+function rseHex(rse, dark = false) {
   const u =
     (Math.log10(Math.max(rse, 1e-9)) - Math.log10(RSE_MIN)) /
     (Math.log10(RSE_MAX) - Math.log10(RSE_MIN));
   const t = u < 0 ? 0 : u > 1 ? 1 : u;
-  const [r, g, b] = cividisFrom(t, floor);
+  const [r, g, b] = seqColor(t, dark);
   const hx = (v) => Math.round(v).toString(16).padStart(2, '0');
   return `#${hx(r)}${hx(g)}${hx(b)}`;
 }
@@ -334,12 +334,12 @@ function rareTailPoster() {
       const x = rtX(e.a);
       const c = e.crude(), is = e.is();
       if (c) {
-        const col = rseHex(c.se / c.p), d = `style="--d:${rseHex(c.se / c.p, DARK_FLOOR)}"`;
+        const col = rseHex(c.se / c.p), d = `style="--d:${rseHex(c.se / c.p, DARK)}"`;
         s += `<line x1="${n2(x - 2.2)}" y1="${n2(rtY(clamp(c.p + c.se)))}" x2="${n2(x - 2.2)}" y2="${n2(rtY(clamp(c.p - c.se)))}" stroke="${col}" ${d}/>`;
         s += `<circle cx="${n2(x - 2.2)}" cy="${n2(rtY(c.p))}" r="3.1" fill="none" stroke="${col}" stroke-width="1.4" ${d}/>`;
       }
       if (is) {
-        const col = rseHex(is.se / is.p), d = `style="--d:${rseHex(is.se / is.p, DARK_FLOOR)}"`;
+        const col = rseHex(is.se / is.p), d = `style="--d:${rseHex(is.se / is.p, DARK)}"`;
         s += `<line x1="${n2(x + 2.2)}" y1="${n2(rtY(clamp(is.p + is.se)))}" x2="${n2(x + 2.2)}" y2="${n2(rtY(clamp(is.p - is.se)))}" stroke="${col}" ${d}/>`;
         s += `<circle class="rt-f" cx="${n2(x + 2.2)}" cy="${n2(rtY(is.p))}" r="3.1" fill="${col}" ${d}/>`;
       }

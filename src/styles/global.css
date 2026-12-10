@@ -462,7 +462,10 @@ div.container.blog img { height: auto; }
    5.2:1; the accent (Clarity's own slide-dot pink) 10.1:1.
 
    The canvases read these tokens and repaint when the scheme changes
-   (src/scripts/scheme.js). Figures exported on white are inverted with their
+   (src/scripts/scheme.js). Data colours on black come from dusk
+   (src/sim/cividis.js), a map built from the cover art's own indigo,
+   violet, lavender and peach; structure (contours, empty bins) is a muted
+   neutral gray. Figures exported on white are inverted with their
    hue kept, so a white plot becomes a near-black card with light ink.
    ========================================================================== */
 
@@ -480,12 +483,12 @@ div.container.blog img { height: auto; }
     --rule-strong: #4a4a4d;
     --band: #111315;
     --accent: #e2a3a3;
-    --seq-lo: #50586d;
-    --seq-mid: #a09875;
-    --seq-hi: #fee838;
+    --seq-lo: #626f99;
+    --seq-mid: #a491eb;
+    --seq-hi: #f9d7b0;
     --sim-bg: #0b0b0c;
-    --sim-contour: #8d989e;
-    --sim-reverse: 1;
+    --sim-contour: #8c8c93;
+    --sim-reverse: 0;
   }
 
   /* Clarity's base: page, text, rules, selection */

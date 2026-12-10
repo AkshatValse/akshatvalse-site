@@ -15,7 +15,7 @@
 import { HeroSim, HERO_DEFAULTS, tilesForAspect } from '../sim/hero.js';
 import { contourRGBA, rampTable, rampIndex } from '../sim/render.js';
 import { note } from './note.js';
-import { seqFloor, onScheme } from './scheme.js';
+import { seqDark, onScheme } from './scheme.js';
 
 /** Simulated time per wall-clock second. Sets how fast hopping reads. */
 const SIM_SPEED = 0.8;
@@ -135,7 +135,7 @@ export function mountHero(root) {
     sim = new HeroSim({ ...HERO_DEFAULTS, tilesX, tilesY });
     sim.advance(Math.round(START_TIME / sim.dt));
 
-    ramp = rampTable(RAMP_STEPS, styles().reverse, seqFloor()).map(
+    ramp = rampTable(RAMP_STEPS, styles().reverse, seqDark()).map(
       ([r, g, b]) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`
     );
 
