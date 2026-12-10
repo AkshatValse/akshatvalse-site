@@ -58,7 +58,7 @@ const label =
             <linearGradient id={`trap-g${j}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={nBins} y2="0">
               {l.stops.map((s) => s.c === null
                 ? <stop offset={s.o.toFixed(5)} style="stop-color: var(--sim-contour)" />
-                : <stop offset={s.o.toFixed(5)} stop-color={s.c} />)}
+                : <stop offset={s.o.toFixed(5)} stop-color={s.c} style={`--d: ${s.d}`} />)}
             </linearGradient>
           </defs>
           <path class={`trap-area trap-area-${j}`} d={l.area} fill={`url(#trap-g${j})`} />
@@ -112,6 +112,10 @@ const label =
   [data-live] .trap-poster { opacity: 0.22; }
 
   .trap-line { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+  /* Dark scheme: each colored stop switches to its color on the dark range of cividis. */
+  @media (prefers-color-scheme: dark) {
+    .trap-poster stop[style*='--d'] { stop-color: var(--d); }
+  }
 
   .trap-mark {
     position: absolute; top: 0; bottom: 0; width: 0;

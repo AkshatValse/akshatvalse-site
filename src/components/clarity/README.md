@@ -19,11 +19,17 @@ greeting and words are his, and the footer (a "Blue skies" sign-off plus the
 credit to Clarity and Shikun Liu) appears on the About page only. Figures and
 the portrait keep rounded corners (radius 10px); project covers are square.
 
-**Light only, like shikun.io.** There is no dark scheme. Do not write
-`@media (prefers-color-scheme: dark)` rules (in pages, components, widgets or
-static SVGs), `<picture>` dark `<source>`s, dark poster variants, or
-`matchMedia('(prefers-color-scheme: dark)')` listeners. Colours come from the
-light tokens on `:root` in `src/styles/global.css`.
+**Light, plus a true-black dark scheme.** The light design is the template's
+and must not change. The dark scheme follows the reader's system setting
+(`prefers-color-scheme`, nothing stored, no toggle) and lives in section 5 of
+`src/styles/global.css`: dark tokens on `:root` (page `#000`), then overrides of
+Clarity's own colours. Colours come from the tokens; a component that needs its
+own dark rule keeps it next to its light one. Canvases read the tokens and
+repaint on a scheme change through `src/scripts/scheme.js`; on black they use
+cividis from `DARK_FLOOR` up (`src/sim/cividis.js`). `scripts/gen-posters.mjs`
+renders the raster posters once per scheme; `<picture>` picks the dark one with
+a `media` source. Figures exported on white (`img.fig`) are inverted with their
+hue kept.
 
 ## Site pages: shikun.io's layouts
 

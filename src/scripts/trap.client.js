@@ -14,7 +14,8 @@
  */
 
 import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL, GATES } from '../sim/trap.js';
-import { cividis } from '../sim/cividis.js';
+import { cividisFrom } from '../sim/cividis.js';
+import { seqFloor, onScheme } from './scheme.js';
 import { note } from './note.js';
 
 const SIM_SPEED = 180;          // simulated seconds per wall second: the run takes about 48 s
@@ -67,9 +68,9 @@ export function mountTrap(root) {
   function readPalette() {
     const cs = getComputedStyle(root);
     // No hits = navy, all hits = yellow, the same ramp as the poster.
-    const fills = [];
+    const fills = [], floor = seqFloor();
     for (let i = 0; i <= LEVELS; i++) {
-      const [r, g, b] = cividis(i / LEVELS);
+      const [r, g, b] = cividisFrom(i / LEVELS, floor);
       fills.push(`rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`);
     }
     palette = {
@@ -212,6 +213,7 @@ export function mountTrap(root) {
   });
   ro.observe(root);
   for (const p of plots) ro.observe(p);
+  onScheme(() => { if (started && !disposed) { readPalette(); redraw(); } });
 
   // Reduced motion switched on mid-visit: stop, and leave the finished poster.
   reduced.addEventListener('change', () => { if (reduced.matches) dispose(); });

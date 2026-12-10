@@ -17,6 +17,7 @@
 
 import { DiffusivitySim, D_EFF_EXACT } from '../sim/diffusivity.js';
 import { note } from './note.js';
+import { onScheme } from './scheme.js';
 
 const GROUPS = 4;
 const REPLICAS = 1024;
@@ -284,6 +285,7 @@ export function mountDiffusivity(root) {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => { if (layout() && started) render(); }, 180);
   }).observe(root);
+  onScheme(() => { if (started) render(); });
 }
 
 for (const el of document.querySelectorAll('[data-sim="diffusivity"]')) {

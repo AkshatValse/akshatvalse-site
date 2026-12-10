@@ -3,7 +3,7 @@
  * Every page is a Clarity page. The template's files are linked unmodified
  * from public/clarity/ exactly as clarity.html links them; src/styles/global.css
  * adds only the site layer (nav, page layouts as on shikun.io, simulations,
- * rounded covers). Light only, like shikun.io.
+ * rounded covers, and a true-black dark scheme that follows the system setting).
  */
 import 'katex/dist/katex.min.css';
 import 'img-comparison-slider/dist/styles.css';
@@ -124,8 +124,9 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light only" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />

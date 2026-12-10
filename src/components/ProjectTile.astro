@@ -12,7 +12,7 @@ const href = `/research/${p.slug}`;
 ---
 
 <div>
-  <a class="project-cover" href={href} style={p.frame} aria-label={p.title}>
+  <a class="project-cover" href={href} data-theme={p.theme} style={p.frame} aria-label={p.title}>
     <img
       src={p.art}
       alt={p.artAlt}

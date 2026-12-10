@@ -6,7 +6,7 @@
  */
 
 import { V, TWO_PI } from './hero.js';
-import { cividis } from './cividis.js';
+import { cividisFrom } from './cividis.js';
 
 /** Contour level spacing in units of V. */
 export const LEVEL_SPACING = 0.5;
@@ -110,10 +110,10 @@ export function contourFieldRGBA(w, h, box, fieldGrad, rgb, opts = {}) {
 /**
  * Colormap position for a particle at potential v.
  *
- * The site is light only, so callers pass `reverse` = false: the wells
- * (V = -2) land on the navy end of cividis, which has contrast against the
- * white page. `reverse` flips the direction of the (still monotone) mapping;
- * it stays in the signature for scripts/gen-posters.mjs.
+ * Light mode passes `reverse` = false: the wells (V = -2), where most
+ * particles sit, land on the navy end of cividis, which has contrast against
+ * the white page. Dark mode passes true (--sim-reverse in global.css), so the
+ * wells land on the yellow end against the black page.
  */
 export function heroRamp(v, reverse) {
   const t = (v + 2) / 4;
@@ -121,11 +121,11 @@ export function heroRamp(v, reverse) {
 }
 
 /** Precompute `n` colors of the ramp as [r,g,b] triples. */
-export function rampTable(n, reverse) {
+export function rampTable(n, reverse, floor = 0) {
   const out = new Array(n);
   for (let i = 0; i < n; i++) {
     const v = -2 + (4 * i) / (n - 1);
-    out[i] = cividis(heroRamp(v, reverse));
+    out[i] = cividisFrom(heroRamp(v, reverse), floor);
   }
   return out;
 }

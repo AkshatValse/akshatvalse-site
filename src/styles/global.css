@@ -14,11 +14,13 @@
      2. the navigation bar, home, listing and about layouts, as shikun.io
         (the site Clarity comes from) uses the template,
      3. rounded covers (the owner's one requested departure),
-     4. simulation surfaces, diagrams and widgets.
-   Light only, like shikun.io and Clarity itself.
+     4. simulation surfaces, diagrams and widgets,
+     5. a true-black dark scheme (section 5), which follows the reader's system
+        setting (prefers-color-scheme) and leaves the light design untouched.
 
    scripts/gen-posters.mjs parses --sim-bg, --sim-contour and --sim-reverse out
-   of this file at build time. Keep those three declarations on one line each.
+   of this file at build time, from :root for light and from the block marked
+   "dark tokens" for dark. Keep those declarations on one line each.
    ========================================================================== */
 
 :root {
@@ -397,3 +399,179 @@ div.container.blog img { height: auto; }
 @media screen and (min-width: 768px) and (max-width: 1199px) {
   body .nav-container { max-width: 240px; }
 }
+
+/* ==========================================================================
+   5. Dark scheme: true black for OLED screens
+
+   Follows the system setting; nothing is stored and there is no toggle. The
+   page is #000; raised surfaces (code, tables, the title bands) are a few
+   steps above it. Text is a neutral light gray, as Clarity's #353535 is a
+   neutral dark one. Contrast on #000: --ink 15.8:1, --ink-2 8.6:1, --ink-3
+   5.2:1; the accent (Clarity's own slide-dot pink) 10.1:1.
+
+   The canvases read these tokens and repaint when the scheme changes
+   (src/scripts/scheme.js). Figures exported on white are inverted with their
+   hue kept, so a white plot becomes a near-black card with light ink.
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  /* dark tokens */
+  :root {
+    color-scheme: dark;
+    --ground: #000000;
+    --panel: #0f0f10;
+    --field: #1d1d1f;
+    --ink: #e2e2e2;
+    --ink-2: #a7a7a8;
+    --ink-3: #828283;
+    --rule: #262628;
+    --rule-strong: #4a4a4d;
+    --band: #111315;
+    --accent: #e2a3a3;
+    --seq-lo: #50586d;
+    --seq-mid: #a09875;
+    --seq-hi: #fee838;
+    --sim-bg: #0b0b0c;
+    --sim-contour: #8d989e;
+    --sim-reverse: 1;
+  }
+
+  /* Clarity's base: page, text, rules, selection */
+  body { background-color: var(--ground); color: var(--ink); }
+  h1, h2, h3, h4, h5, h6, p, a, code, pre, ol, ul, li, figcaption, table td { color: var(--ink); }
+  table th { color: var(--ink-2); }
+  hr { border-top-color: var(--rule-strong); border-bottom-color: transparent; }
+  hr.hard { border-top-color: rgba(255, 255, 255, 0.45); }
+  hr.soft { border-top-color: rgba(255, 255, 255, 0.12); }
+  ::selection { color: #000; background: var(--ink); }
+  a:hover { text-decoration-color: var(--accent); }
+  a:focus-visible, button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  footer { background-color: var(--panel); }
+  footer .credit { color: var(--ink-2); }
+
+  /* Clarity containers, buttons, controls */
+  div.container.blog#first-content { background-color: var(--panel); }
+  div.container.blog#first-content div.blog-title .blog-intro .info p { color: var(--ink-2); }
+  div.container.blog.gray { background-color: var(--panel); }
+  div.container.blog.gray-linear { background: linear-gradient(to bottom, var(--panel) 0%, var(--ground) 10%, var(--ground) 90%, var(--panel) 100%); }
+  input[type=submit], input[type=reset], input[type=button], button, .button,
+  input[type=submit]:hover, input[type=reset]:hover, input[type=button]:hover, button:hover, .button:hover,
+  input[type=submit]:active, input[type=reset]:active, input[type=button]:active, button:active, .button:active {
+    background-color: var(--field); color: var(--ink);
+  }
+  button.project, .button.project { color: var(--ink); }
+  select { background-color: var(--field); color: var(--ink); }
+  select:after { border-top-color: var(--ink-2); }
+  .slide-menu .dots .dot { background-color: var(--rule-strong); }
+  .slide-menu .dots .dot.active { background-color: var(--accent); }
+
+  /* Tables: Clarity's zebra rows, one step above the page */
+  table tbody tr { border-color: var(--rule-strong); }
+  table tbody tr:nth-child(2n+1) { background-color: #161617; }
+  table tbody tr:first-child { border-top-color: var(--ground); }
+  table tbody tr:last-child { border-bottom-color: var(--ground); }
+  table tbody tr td.gray { background-color: #161617 !important; }
+  table tbody tr td.nogray { background-color: var(--panel) !important; }
+  table tfoot { border-top-color: var(--ground); }
+  table.alt tbody tr td { border-color: var(--ground); }
+
+  /* Code and BibTeX: Clarity's pale code panel, and highlight.js 'foundation'
+     recoloured for the dark panel (each token 4.5:1 or more on #141415). */
+  code { background-color: rgba(255, 255, 255, 0.06); border-color: var(--rule-strong); color: var(--ink-2); }
+  pre code { background-color: #141415 !important; color: var(--ink); }
+  .hljs { background: #141415; color: var(--ink); }
+  .code-copy-btn, .code-copy-btn:hover, .code-copy-btn:active { background-color: var(--field); color: var(--ink); }
+  .hljs-comment, .hljs-quote { color: #9a9a8a; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-code, .hljs-number, .hljs-literal { color: #5fd0d0; }
+  .hljs-string, .hljs-strong, .hljs-deletion { color: #ff8f9a; }
+  .hljs-section, .hljs-title { color: #ff8a80; }
+  .hljs-class .hljs-title, .hljs-type { color: #8fb4f0; }
+  .hljs-variable, .hljs-template-variable { color: #8fb4f0; }
+  .hljs-meta { color: #a5b0ff; }
+  .hljs-bullet { color: #e0c060; }
+  .hljs-symbol { color: #f08cc8; }
+  .hljs-regexp { background-color: transparent; color: #e08ce0; }
+  .hljs-link, .hljs-emphasis, .hljs-attribute, .hljs-addition, .hljs-tag, .hljs-name, .hljs-selector-id, .hljs-selector-class { color: #7fd17f; }
+
+  /* Before/after slider: a light divider over the (inverted, dark) figures */
+  .slider-container { --divider-color: #fff; --default-handle-color: #fff; }
+  .before figcaption, .after figcaption { color: var(--ink); }
+
+  /* Clarity's floating contents (navbar.js injects its own light styles) */
+  body .nav-container { background: rgba(0, 0, 0, 0.72); }
+  body .nav-container .nav-item { color: var(--ink-3); }
+  body .nav-container .nav-item.active, body .nav-container .current-section { color: var(--ink); }
+  body .nav-container .nav-collapse, body .nav-container .nav-close { color: var(--ink-2); }
+  @media (max-width: 767px) {
+    body .nav-container, body .nav-container.expanded { background: rgba(0, 0, 0, 0.94); }
+    body .nav-container .nav-header, body .nav-container .nav-item { border-bottom-color: rgba(255, 255, 255, 0.1); }
+  }
+
+  /* Navigation bar */
+  .site-nav, .site-nav.on-dark { color: var(--ink); }
+  @media screen and (max-width: 769px) {
+    .site-nav, .site-nav.on-dark { background: var(--ground); color: var(--ink); }
+    .site-nav .menu-toggle { color: var(--ink); }
+    .site-nav .nav-panel { background-color: rgba(0, 0, 0, 0.88); }
+  }
+  .skip-link { background: var(--ink); color: #000; }
+
+  /* Listings, About, CV */
+  .project-info p.badge, .paper-row .paper .status,
+  .about-body .entry-head .when, .about-body .meta { color: var(--ink-2); }
+  /* #first-content: outranks the CV page's own scoped entry-head colour */
+  #first-content .about-body .entry-head, #first-content .about-body .entry-head * { color: var(--ink); }
+  #first-content .about-body .entry-head .when { color: var(--ink-2); }
+  .paper-list hr { border-top-color: rgba(255, 255, 255, 0.45); }
+  .paper-row { border-bottom-color: rgba(255, 255, 255, 0.12); }
+  .project-cover:hover, .project-cover:focus-visible { box-shadow: 0 0 40px 6px rgba(255, 255, 255, 0.08); }
+  .figure-caption { color: var(--ink); }
+  .legend-ramp { outline-color: var(--rule-strong); }
+
+  /* Project colours (src/data/themes.ts) on black. The navy scheme (mtan) is
+     already dark and keeps its band. The pastel card (kaleido) would be the
+     brightest thing on the screen, so its band and frames become a dark wash
+     of the same pink, lilac and blue; the gray scheme (vsl) is a dark gray.
+     Both then take light text. Inline styles carry the light colours, hence
+     !important here. */
+  div.container.blog#first-content[data-theme='kaleido'] {
+    background:
+      radial-gradient(90% 120% at 15% 10%, rgba(225, 196, 244, 0.16), transparent 60%),
+      radial-gradient(90% 120% at 90% 90%, rgba(95, 169, 212, 0.20), transparent 60%),
+      radial-gradient(70% 90% at 60% 30%, rgba(248, 199, 216, 0.10), transparent 70%),
+      #07090c !important;
+  }
+  div.container.blog#first-content[data-theme='vsl'] { background: #131416 !important; }
+  .project-cover[data-theme='kaleido'] {
+    background:
+      radial-gradient(90% 90% at 20% 10%, rgba(225, 196, 244, 0.20), transparent 65%),
+      radial-gradient(90% 90% at 85% 90%, rgba(95, 169, 212, 0.24), transparent 65%),
+      #0a0c10 !important;
+  }
+  .project-cover[data-theme='vsl'] { background: #1e2023 !important; }
+  .project-cover img, .blog-cover img.foreground { filter: brightness(0.9); }
+  div.container.blog#first-content[data-theme] div.blog-title:not(.white) *,
+  div.container.blog#first-content[data-theme] div.blog-title:not(.white) .blog-intro .info p { color: var(--ink); }
+  div.container.blog#first-content[data-theme] div.blog-title:not(.white) .button {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  div.container.blog#first-content div.blog-title.white .button { background-color: rgba(255, 255, 255, 0.12) !important; }
+  a.pill[data-theme='vsl'] { background-color: #2c2f33 !important; color: var(--ink); }
+
+  /* Figures exported on white (plots, the trap twins, raster panels): invert
+     lightness and keep hue, so white becomes a near-black card (#1a1a1a) and
+     dark ink becomes light. */
+  img.fig { filter: invert(0.9) hue-rotate(180deg); }
+
+  /* The portrait: a touch less bright against black. */
+  .home-profile img { filter: brightness(0.94); }
+
+  /* Diagrams and widgets read the tokens, so an emphasized (box dark) tile
+     comes out light with black text: still the strongest thing in the figure. */
+  .blog-cover .cover-tile { background: rgba(255, 255, 255, 0.06); }
+  .blog-cover .cover-tile + .cover-glow { opacity: 0.08; }
+  .figure-frame, .hero, .widget-plot { outline: 1px solid var(--rule); outline-offset: -1px; }
+}
+

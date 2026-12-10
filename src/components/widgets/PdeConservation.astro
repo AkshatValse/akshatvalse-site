@@ -92,6 +92,7 @@ const ids = {
 </style>
 
 <script>
+  import { onScheme } from '../../scripts/scheme.js';
   // --- core start
   /** Unit roundoff of IEEE double precision. */
   const U = 2 ** -53;
@@ -420,6 +421,7 @@ const ids = {
     for (const el of [lamIn, mIn, nIn]) el.addEventListener('input', reset);
 
     new ResizeObserver(() => draw()).observe(canvas);
+    onScheme(() => draw());
 
     reset();
     requestAnimationFrame(frame);

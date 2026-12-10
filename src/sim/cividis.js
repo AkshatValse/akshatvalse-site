@@ -34,6 +34,20 @@ export function cividis(t) {
   ];
 }
 
+/**
+ * The dark scheme's page is pure black, where the navy end of cividis falls
+ * below 3:1 contrast (cividis(0) is 1.3:1 on #000). Dark mode therefore draws
+ * from [DARK_FLOOR, 1] of the map: still monotone in lightness, still cividis,
+ * and its darkest color (#50586d) is about 3:1 on black. Light mode uses the
+ * whole map (floor 0). --seq-lo in the dark block of global.css is this color.
+ */
+export const DARK_FLOOR = 0.3;
+
+/** cividis on [floor, 1]; floor 0 is exactly cividis(t). */
+export function cividisFrom(t, floor = 0) {
+  return cividis(floor ? floor + (1 - floor) * (t <= 0 ? 0 : t >= 1 ? 1 : t) : t);
+}
+
 /** Precomputed lookup of `n` CSS color strings, for per-particle fills. */
 export function cividisTable(n = 128) {
   const out = new Array(n);

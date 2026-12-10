@@ -114,7 +114,7 @@ const themes = THEMES.map((t) => ({ ...t, items: t.items.map((i) => ({ p: bySlug
           {themes.map((t) => (
             <li>
               <b>{t.name}</b>:{t.items.map(({ p, html }) => (
-                <>{' '}<a class:list={['pill', { white: p.ink === 'light' }]} style={p.pill} href={`/research/${p.slug}`}>{p.short}</a><Fragment set:html={html} /></>
+                <>{' '}<a class:list={['pill', { white: p.ink === 'light' }]} data-theme={p.theme} style={p.pill} href={`/research/${p.slug}`}>{p.short}</a><Fragment set:html={html} /></>
               ))}
             </li>
           ))}

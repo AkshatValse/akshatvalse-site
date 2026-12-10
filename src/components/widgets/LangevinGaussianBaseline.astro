@@ -92,6 +92,7 @@
 
 <script>
   import { makeRng } from '../../sim/rng.js';
+  import { onScheme } from '../../scripts/scheme.js';
 
   type Sampler = 'ula' | 'mala';
   type Start = 'zero' | 'wide';
@@ -326,7 +327,7 @@
     }
 
     // ---- drawing -----------------------------------------------------------
-    const colors = readColors();
+    let colors = readColors();
     function readColors() {
       const cs = getComputedStyle(document.documentElement);
       const get = (name: string, fallback: string): string => cs.getPropertyValue(name).trim() || fallback;
@@ -589,6 +590,7 @@
       layout();
       draw();
     }).observe(canvas);
+    onScheme(() => { colors = readColors(); draw(); });
     new IntersectionObserver((entries) => {
       visible = entries.some((e) => e.isIntersecting);
       kick();

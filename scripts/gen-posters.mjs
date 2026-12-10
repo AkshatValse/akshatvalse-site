@@ -10,7 +10,8 @@
  * The hero is a raster (WebP) because it is a dense field. The diffusivity
  * figure is emitted as SVG instead: it is a line chart, so SVG is smaller,
  * stays sharp, keeps its tick labels as real selectable text, and picks up the
- * page's own color tokens. The site is light only, like shikun.io.
+ * page's own color tokens. Rasters are rendered once per color scheme; the
+ * SVG posters carry the dark colors alongside the light ones.
  *
  * Color tokens are parsed out of src/styles/global.css rather than restated
  * here, so the poster and the live canvas cannot drift apart.
@@ -25,7 +26,7 @@ import sharp from 'sharp';
 
 import { HeroSim, HERO_DEFAULTS } from '../src/sim/hero.js';
 import { contourRGBA, contourFieldRGBA, rampTable, rampIndex, splatDisc, flattenOnto } from '../src/sim/render.js';
-import { cividis } from '../src/sim/cividis.js';
+import { cividis, cividisFrom, DARK_FLOOR } from '../src/sim/cividis.js';
 import { DiffusionSampler, DIFFUSION_DEFAULTS } from '../src/sim/diffusion.js';
 import { BOX, energy, energyGrad } from '../src/sim/mixture.js';
 import { DiffusivitySim, D_EFF_EXACT } from '../src/sim/diffusivity.js';
@@ -43,10 +44,19 @@ mkdirSync(GENERATED, { recursive: true });
 
 const CSS = readFileSync(path.join(ROOT, 'src', 'styles', 'global.css'), 'utf8');
 
+/** The dark block's own declarations, which global.css marks with this comment. */
+const DARK_MARK = '/* dark tokens */';
+
 function tokens(scheme) {
-  // The site is light only: the tokens are the :root declarations.
-  if (scheme !== 'light') throw new Error(`only the light scheme exists, not ${scheme}`);
-  const src = CSS.slice(0, CSS.indexOf('@media'));
+  // Light: the :root declarations before the first @media. Dark: the
+  // :root block that follows DARK_MARK inside the prefers-color-scheme query.
+  let src;
+  if (scheme === 'light') src = CSS.slice(0, CSS.indexOf('@media'));
+  else if (scheme === 'dark') {
+    const at = CSS.indexOf(DARK_MARK);
+    if (at < 0) throw new Error('global.css has no dark tokens block');
+    src = CSS.slice(at, CSS.indexOf('}', at));
+  } else throw new Error(`unknown scheme ${scheme}`);
   const get = (name) => {
     const m = src.match(new RegExp(`--${name}:\\s*([^;]+);`));
     if (!m) throw new Error(`token --${name} not found for scheme ${scheme}`);
@@ -56,6 +66,7 @@ function tokens(scheme) {
     simBg: hex(get('sim-bg')),
     simContour: hex(get('sim-contour')),
     reverse: get('sim-reverse') === '1',
+    floor: scheme === 'dark' ? DARK_FLOOR : 0,
   };
 }
 
@@ -93,7 +104,7 @@ async function heroPoster(scheme) {
   const lead = Math.round(START_TIME / sim.dt) - TRAIL_FRAMES * STEPS_PER_FRAME;
   sim.advance(Math.max(0, lead));
 
-  const ramp = rampTable(RAMP_STEPS, tk.reverse);
+  const ramp = rampTable(RAMP_STEPS, tk.reverse, tk.floor);
   const sx = HERO_W / sim.spanX, sy = HERO_H / sim.spanY;
   const r = 2.0;
 
@@ -166,7 +177,7 @@ async function diffusionPoster(scheme) {
   for (let i = 0; i < sim.n; i++) {
     const u = (energy(sim.x[i], sim.y[i]) - PHI_MIN) / ENERGY_SPAN;
     const t = u < 0 ? 0 : u > 1 ? 1 : u;
-    const c = cividis(tk.reverse ? 1 - t : t);
+    const c = cividisFrom(tk.reverse ? 1 - t : t, tk.floor);
     splatDisc(buf, DIF_W, DIF_H, (sim.x[i] - BOX.x0) * sx, (BOX.y1 - sim.y[i]) * sy, 2.0, c, 1);
   }
 
@@ -291,12 +302,12 @@ const rtY = (v) =>
     (SVG_H - RT_PAD.t - RT_PAD.b);
 
 /** Relative standard error mapped through cividis, as a hex string. */
-function rseHex(rse, reverse) {
+function rseHex(rse, floor = 0) {
   const u =
     (Math.log10(Math.max(rse, 1e-9)) - Math.log10(RSE_MIN)) /
     (Math.log10(RSE_MAX) - Math.log10(RSE_MIN));
   const t = u < 0 ? 0 : u > 1 ? 1 : u;
-  const [r, g, b] = cividis(reverse ? 1 - t : t);
+  const [r, g, b] = cividisFrom(t, floor);
   const hx = (v) => Math.round(v).toString(16).padStart(2, '0');
   return `#${hx(r)}${hx(g)}${hx(b)}`;
 }
@@ -315,20 +326,22 @@ function rareTailPoster() {
     exact += `${i ? 'L' : 'M'}${n2(rtX(a))} ${n2(rtY(normalTail(a)))}`;
   }
 
-  const markers = (reverse) => {
+  // Each marker carries its dark-scheme color as --d; the poster's own <style>
+  // switches to it under prefers-color-scheme: dark (light keeps the attribute).
+  const markers = () => {
     let s = '';
     for (const e of sim.est) {
       const x = rtX(e.a);
       const c = e.crude(), is = e.is();
       if (c) {
-        const col = rseHex(c.se / c.p, reverse);
-        s += `<line x1="${n2(x - 2.2)}" y1="${n2(rtY(clamp(c.p + c.se)))}" x2="${n2(x - 2.2)}" y2="${n2(rtY(clamp(c.p - c.se)))}" stroke="${col}"/>`;
-        s += `<circle cx="${n2(x - 2.2)}" cy="${n2(rtY(c.p))}" r="3.1" fill="none" stroke="${col}" stroke-width="1.4"/>`;
+        const col = rseHex(c.se / c.p), d = `style="--d:${rseHex(c.se / c.p, DARK_FLOOR)}"`;
+        s += `<line x1="${n2(x - 2.2)}" y1="${n2(rtY(clamp(c.p + c.se)))}" x2="${n2(x - 2.2)}" y2="${n2(rtY(clamp(c.p - c.se)))}" stroke="${col}" ${d}/>`;
+        s += `<circle cx="${n2(x - 2.2)}" cy="${n2(rtY(c.p))}" r="3.1" fill="none" stroke="${col}" stroke-width="1.4" ${d}/>`;
       }
       if (is) {
-        const col = rseHex(is.se / is.p, reverse);
-        s += `<line x1="${n2(x + 2.2)}" y1="${n2(rtY(clamp(is.p + is.se)))}" x2="${n2(x + 2.2)}" y2="${n2(rtY(clamp(is.p - is.se)))}" stroke="${col}"/>`;
-        s += `<circle cx="${n2(x + 2.2)}" cy="${n2(rtY(is.p))}" r="3.1" fill="${col}"/>`;
+        const col = rseHex(is.se / is.p), d = `style="--d:${rseHex(is.se / is.p, DARK_FLOOR)}"`;
+        s += `<line x1="${n2(x + 2.2)}" y1="${n2(rtY(clamp(is.p + is.se)))}" x2="${n2(x + 2.2)}" y2="${n2(rtY(clamp(is.p - is.se)))}" stroke="${col}" ${d}/>`;
+        s += `<circle class="rt-f" cx="${n2(x + 2.2)}" cy="${n2(rtY(is.p))}" r="3.1" fill="${col}" ${d}/>`;
       }
     }
     return s;
@@ -354,12 +367,13 @@ function rareTailPoster() {
 .a{stroke:var(--ink-2,#59636a);stroke-width:1;fill:none}
 .l{fill:var(--ink-2,#59636a);font:11px var(--font-mono,monospace)}
 .rf{stroke:var(--ink,#101619);stroke-width:1;stroke-dasharray:6 4;fill:none}
+@media (prefers-color-scheme:dark){.rt-m [style]:not(.rt-f){stroke:var(--d)}.rt-m .rt-f{fill:var(--d)}}
 </style>
 <g class="g">${grid}</g>
 <g class="a">${ticks}<line x1="${RT_PAD.l}" y1="${SVG_H - RT_PAD.b}" x2="${SVG_W - RT_PAD.r}" y2="${SVG_H - RT_PAD.b}"/></g>
 <g class="l">${yLab}${xLab}<text x="${n2((RT_PAD.l + SVG_W - RT_PAD.r) / 2)}" y="${SVG_H - RT_PAD.b + 24}" text-anchor="middle" dominant-baseline="hanging">threshold a</text><text x="13" y="${n2((SVG_H - RT_PAD.b + RT_PAD.t) / 2)}" text-anchor="middle" transform="rotate(-90 13 ${n2((SVG_H - RT_PAD.b + RT_PAD.t) / 2)})">P(Z &gt; a)</text></g>
 <path class="rf" d="${exact}"/>
-<g>${markers(false)}</g>
+<g class="rt-m">${markers()}</g>
 </svg>`;
 
   const out = path.join(GENERATED, 'raretail-poster.svg');
@@ -371,18 +385,21 @@ function rareTailPoster() {
 
 const t0 = Date.now();
 const light = await heroPoster('light');
+const dark = await heroPoster('dark');
 const dsLight = await diffusionPoster('light');
+const dsDark = await diffusionPoster('dark');
 const diff = diffusivityPoster();
 const rt = rareTailPoster();
 
 console.log('poster frames');
-for (const [name, r] of [['hero-light', light]]) {
+for (const [name, r] of [['hero-light', light], ['hero-dark', dark]]) {
   for (const w of [720, 1080, HERO_W]) {
     console.log(`  ${name}-${w}   ${(r.sizes[w].avif / 1024).toFixed(1)} KB avif / ${(r.sizes[w].webp / 1024).toFixed(1)} KB webp`);
   }
 }
 console.log(`  hero poster rendered at t = ${light.t.toFixed(2)}`);
 console.log(`  diffusion-light  ${(dsLight.avif / 1024).toFixed(1)} KB avif / ${(dsLight.webp / 1024).toFixed(1)} KB webp   (${DIF_W}x${DIF_H})`);
+console.log(`  diffusion-dark   ${(dsDark.avif / 1024).toFixed(1)} KB avif / ${(dsDark.webp / 1024).toFixed(1)} KB webp`);
 console.log(`  mode coverage    max |w_hat - w| = ${dsLight.coverage.maxDev.toFixed(4)}`);
 console.log(`  diffusivity-poster.svg   ${(diff.bytes / 1024).toFixed(1)} KB   (${SAMPLES} samples to t = ${T_MAX})`);
 console.log(`  final D_hat              ${diff.last.d.toFixed(5)} ± ${diff.last.se.toFixed(5)}   vs exact ${D_EFF_EXACT.toFixed(5)}`);

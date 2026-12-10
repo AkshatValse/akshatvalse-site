@@ -11,7 +11,8 @@
 import { DiffusionSampler, DIFFUSION_DEFAULTS } from '../sim/diffusion.js';
 import { BOX, energy, energyGrad, WEIGHTS } from '../sim/mixture.js';
 import { contourFieldRGBA, rampTable } from '../sim/render.js';
-import { cividis } from '../sim/cividis.js';
+import { cividisFrom } from '../sim/cividis.js';
+import { seqFloor, onScheme } from './scheme.js';
 import { note } from './note.js';
 
 /** Reverse steps per wall-clock second. A full pass takes about 7 s. */
@@ -111,13 +112,14 @@ export function mountDiffusion(root) {
     const myToken = buildToken;
     const cs = getComputedStyle(root);
     const contour = parseRGB(cs.getPropertyValue('--sim-contour') || '#7d878c');
+    const reverse = cs.getPropertyValue('--sim-reverse').trim() === '1', floor = seqFloor();
 
     if (!sim) sim = new DiffusionSampler(DIFFUSION_DEFAULTS);
 
     ramp = new Array(RAMP_STEPS);
     for (let i = 0; i < RAMP_STEPS; i++) {
       const u = i / (RAMP_STEPS - 1);
-      const [r, g, b] = cividis(u);
+      const [r, g, b] = cividisFrom(reverse ? 1 - u : u, floor);
       ramp[i] = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
     }
 
@@ -257,6 +259,7 @@ export function mountDiffusion(root) {
       stop(); built = false; build();
     }, 180);
   }).observe(root);
+  onScheme(() => { if (started) { stop(); built = false; build(); } });
 }
 
 for (const el of document.querySelectorAll('[data-sim="diffusion"]')) {

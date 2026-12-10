@@ -8,13 +8,14 @@
  *   - visibilitychange stops it when the tab is hidden
  *   - the physics timestep is fixed and decoupled from the frame rate, so a
  *     30Hz display runs the same dynamics as a 120Hz one
- *   - colors are read from the stylesheet's light tokens, so CSS stays the
- *     single source of truth
+ *   - colors are read from the stylesheet's tokens for the current scheme, so
+ *     CSS stays the single source of truth; a scheme change repaints
  */
 
 import { HeroSim, HERO_DEFAULTS, tilesForAspect } from '../sim/hero.js';
 import { contourRGBA, rampTable, rampIndex } from '../sim/render.js';
 import { note } from './note.js';
+import { seqFloor, onScheme } from './scheme.js';
 
 /** Simulated time per wall-clock second. Sets how fast hopping reads. */
 const SIM_SPEED = 0.8;
@@ -79,6 +80,7 @@ export function mountHero(root) {
     const cs = getComputedStyle(root);
     return {
       contour: parseRGB(cs.getPropertyValue('--sim-contour') || '#7d878c'),
+      reverse: cs.getPropertyValue('--sim-reverse').trim() === '1',
     };
   };
 
@@ -133,7 +135,7 @@ export function mountHero(root) {
     sim = new HeroSim({ ...HERO_DEFAULTS, tilesX, tilesY });
     sim.advance(Math.round(START_TIME / sim.dt));
 
-    ramp = rampTable(RAMP_STEPS, false).map(
+    ramp = rampTable(RAMP_STEPS, styles().reverse, seqFloor()).map(
       ([r, g, b]) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`
     );
 
@@ -245,6 +247,7 @@ export function mountHero(root) {
     resizeTimer = setTimeout(() => { stop(); built = false; build(); }, 180);
   });
   ro.observe(root);
+  onScheme(() => { if (sim && !disposed) { stop(); built = false; build(); } });
 
   reduced.addEventListener('change', () => {
     if (reduced.matches) {

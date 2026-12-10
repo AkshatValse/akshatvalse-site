@@ -8,7 +8,8 @@
  */
 
 import { RareTailSim, normalTail, THRESHOLDS } from '../sim/raretail.js';
-import { cividis } from '../sim/cividis.js';
+import { cividisFrom } from '../sim/cividis.js';
+import { seqFloor, onScheme } from './scheme.js';
 import { note } from './note.js';
 
 const A_MIN = 1, A_MAX = 7;
@@ -84,7 +85,7 @@ export function mountRareTail(root) {
     const u = (Math.log10(Math.max(rse, 1e-9)) - Math.log10(RSE_MIN)) /
       (Math.log10(RSE_MAX) - Math.log10(RSE_MIN));
     const t = u < 0 ? 0 : u > 1 ? 1 : u;
-    const [r, g, b] = cividis(t);
+    const [r, g, b] = cividisFrom(t, seqFloor());
     return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
   }
 
@@ -240,6 +241,7 @@ export function mountRareTail(root) {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => { if (layout() && started) render(); }, 180);
   }).observe(root);
+  onScheme(() => { if (started) render(); });
 }
 
 for (const el of document.querySelectorAll('[data-sim="raretail"]')) {
