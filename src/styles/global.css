@@ -800,3 +800,10 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, footer a:focus-
   .read-rail, .read-rail[data-on], .read-rail-tick::before, .read-rail-tick span { transition: none; }
 }
 @media print { .read-rail { display: none; } }
+
+/* 9.4 Scheme switch: a veil in the old page colour over the first frame of
+   the new scheme, faded out (motion.js lays it; never under reduced motion). */
+.scheme-veil { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: #ffffff; animation: veil-out 0.55s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.scheme-veil[data-from='dark'] { background: #000000; }
+@keyframes veil-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scheme-veil { display: none; } }

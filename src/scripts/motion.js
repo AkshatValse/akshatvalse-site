@@ -4,6 +4,8 @@
  * each part does nothing under prefers-reduced-motion. Bundled by Astro, so
  * the site's Content-Security-Policy holds. Nothing here is recorded anywhere.
  */
+import { seqDark, onScheme } from './scheme.js';
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
@@ -94,3 +96,20 @@ function readingRail() {
   measure();
 }
 readingRail();
+
+// 7. Scheme switch. The system going light or dark changes every colour at
+//    once (and the canvases repaint, through scheme.js). The change event runs
+//    before the first frame in the new scheme is painted, so a veil in the old
+//    page colour is laid over that frame and faded out: the new scheme
+//    dissolves in instead of jumping.
+onScheme(() => {
+  if (reduced.matches || document.hidden) return;
+  for (const old of document.querySelectorAll('.scheme-veil')) old.remove();
+  const veil = document.createElement('div');
+  veil.className = 'scheme-veil';
+  veil.setAttribute('aria-hidden', 'true');
+  veil.setAttribute('data-from', seqDark() ? 'light' : 'dark');
+  veil.addEventListener('animationend', () => veil.remove());
+  setTimeout(() => veil.remove(), 1200);
+  document.body.append(veil);
+});
