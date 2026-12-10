@@ -16,7 +16,7 @@ not add shadows. A scoped `<style>` is allowed only for genuinely new things
 shikun.io uses the template, but the owner asked for his own personality, not a
 1:1 copy: the nav marker is a small plane (he is a private pilot), the home
 greeting and words are his, and the footer (a "Blue skies" sign-off plus the
-credit to Clarity and Shikun Liu) appears on the About page only. Figures and
+credit to the Clarity template) appears on the About page only. Figures and
 the portrait keep rounded corners (radius 10px); project covers are square.
 
 **Light, plus a true-black dark scheme.** The light design is the template's
