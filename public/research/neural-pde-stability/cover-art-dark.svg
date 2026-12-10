@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" width="1200" height="1600">
+<style>@media (prefers-reduced-motion:no-preference){.m{transform-origin:600px 1600px;animation:m 9s infinite}@keyframes m{0%,100%{transform:scaleY(1);animation-timing-function:cubic-bezier(.37,0,.63,1)}50%{transform:scaleY(1.022);animation-timing-function:cubic-bezier(.37,0,.63,1)}}}</style>
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1600" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2d0048"/><stop offset="0.62" stop-color="#21001e"/><stop offset="1" stop-color="#21001e"/></linearGradient>
 <radialGradient id="glow" cx="600" cy="560" r="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f08b95" stop-opacity="0.24"/><stop offset="0.45" stop-color="#f08b95" stop-opacity="0.08"/><stop offset="1" stop-color="#f08b95" stop-opacity="0"/></radialGradient>
@@ -20,6 +21,7 @@
 </defs>
 <rect width="1200" height="1600" fill="url(#sky)"/>
 <circle cx="600" cy="560" r="720" fill="url(#glow)"/>
+<g class="m">
 <path d="M24 1600V1045.6A27.2 27.2 0 0 1 78.4 1045.6V1600Z" fill="url(#c0)"/>
 <path d="M102.4 1600V943.9A27.2 27.2 0 0 1 156.8 943.9V1600Z" fill="url(#c1)"/>
 <path d="M180.8 1600V829.7A27.2 27.2 0 0 1 235.2 829.7V1600Z" fill="url(#c2)"/>
@@ -35,5 +37,6 @@
 <path d="M964.8 1600V829.7A27.2 27.2 0 0 1 1019.2 829.7V1600Z" fill="url(#c12)"/>
 <path d="M1043.2 1600V943.9A27.2 27.2 0 0 1 1097.6 943.9V1600Z" fill="url(#c13)"/>
 <path d="M1121.6 1600V1045.6A27.2 27.2 0 0 1 1176 1045.6V1600Z" fill="url(#c14)"/>
+</g>
 <defs><radialGradient id="night" gradientUnits="userSpaceOnUse" cx="600" cy="800" r="1000.0"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="0.500" stop-color="#000000" stop-opacity="0.000"/><stop offset="0.625" stop-color="#000000" stop-opacity="0.044"/><stop offset="0.750" stop-color="#000000" stop-opacity="0.175"/><stop offset="0.875" stop-color="#000000" stop-opacity="0.394"/><stop offset="1.000" stop-color="#000000" stop-opacity="0.700"/></radialGradient></defs><rect width="1200" height="1600" fill="url(#night)"/>
 </svg>

@@ -19,6 +19,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { motionStyle } from '../cover-art-motion.mjs';
 
 const W = 1200;
 const H = 1600;
@@ -102,10 +103,11 @@ const defs =
 
 const svg =
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+  motionStyle('online-calibration') +
   `<defs>${defs}</defs>` +
   `<rect width="${W}" height="${H}" fill="url(#ground)"/>` +
   `<path d="${stair}" fill="url(#stair)" clip-path="url(#below)"/>` +
-  `<path d="${stair}" fill="url(#over)" clip-path="url(#above)"/>` +
+  `<path class="m" d="${stair}" fill="url(#over)" clip-path="url(#above)"/>` +
   `<rect x="0" y="${f(yBound - LINE_W / 2)}" width="${W}" height="${LINE_W}" fill="${LINE}"/>` +
   `</svg>\n`;
 

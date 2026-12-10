@@ -27,6 +27,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { motionStyle } from '../cover-art-motion.mjs';
 
 const W = 1200, H = 1600;
 const CFG = {
@@ -138,9 +139,9 @@ function regionPath(c) {
 
 // ---- assemble: the outermost band fills the canvas, then each region is laid on top, outside in ----
 const body = [`<rect width="${W}" height="${H}" fill="${colours[levels.length]}"/>`];
-for (let k = levels.length - 1; k >= 0; k--) body.push(`<path fill="${colours[k]}" d="${regionPath(levels[k])}"/>`);
+for (let k = levels.length - 1; k >= 0; k--) body.push(`<path class="m" style="animation-delay:${(k * 0.45).toFixed(2)}s" fill="${colours[k]}" d="${regionPath(levels[k])}"/>`);
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${body.join('\n')}\n</svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${motionStyle('langevin', { x: CFG.centre[0], y: CFG.centre[1] })}\n${body.join('\n')}\n</svg>\n`;
 const dest = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '../../public/research/langevin/cover-art.svg');
 writeFileSync(dest, svg);
 console.log(`wrote ${dest} (${svg.length} bytes; ${levels.length} levels, ${nOuter} outer bands; u* = ${us.toFixed(4)}, barrier = ${(-Umin).toFixed(3)})`);

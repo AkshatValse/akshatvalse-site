@@ -19,6 +19,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { motionStyle } from '../cover-art-motion.mjs';
 
 // ---- canvas and camera ----
 const W = 1200, H = 1600;
@@ -124,10 +125,11 @@ stacks.sort((a, b) => (a.u + a.v) - (b.u + b.v) || a.u - b.u);
 const lin = (id, stops) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">` +
   stops.map((c, i) => `<stop offset="${(i / (stops.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
 const body = stacks.map(({ u, v, h }) => (u === 0 && v === 0
-  ? stack(u, v, h, TOWER, TOWER_TOP)
+  ? `<g class="m">${stack(u, v, h, TOWER, TOWER_TOP)}</g>`
   : stack(u, v, h, FIELD, 'url(#t)')));
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+${motionStyle('large-deviations', { x: OX, y: Math.round(P(F / 2, F / 2, 0)[1]) })}
 <defs>${Object.entries(GRAD).map(([id, st]) => lin(id, st)).join('\n')}</defs>
 <rect width="${W}" height="${H}" fill="url(#floor)"/>
 ${body.join('\n')}

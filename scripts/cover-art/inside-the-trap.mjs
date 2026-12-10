@@ -20,6 +20,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { motionStyle } from '../cover-art-motion.mjs';
 
 // ---- CANVAS + PALETTE (Kaleido, plus the deep accents allowed for it) ----
 const W = 1200, H = 1600;
@@ -130,10 +131,13 @@ cells.forEach((c, i) => {
   paths += `<path d="${c.d}" fill="url(#c${i})"/>\n`;
 });
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+${motionStyle('inside-the-trap', CFG.eye)}
 <defs>
 ${defs}</defs>
 <rect width="${W}" height="${H}" fill="${rampAt(0.9)}"/>
+<g class="m">
 ${paths}<path d="${core}" fill="${P.navy}"/>
+</g>
 </svg>
 `;
 

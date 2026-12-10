@@ -11,6 +11,7 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { motionStyle } from '../cover-art-motion.mjs';
 
 const W = 1200, H = 1600;
 const CX = 600, CY = 790;
@@ -117,6 +118,8 @@ for (const ring of RINGS) {
     // Its whole lane, drawn pale under the arc: the rest of the lap loops back round to the start.
     body.push(`<circle cx="${CX}" cy="${CY}" r="${ring.r}" fill="none" stroke="${LOOK.ghost[0]}" stroke-width="${ring.w}" opacity="${LOOK.ghost[1]}"/>`);
   }
+  // The moving rings are groups (class m: outer, n: inner; see cover-art-motion.mjs); the stalled one stays put.
+  body.push(ring.stalled ? '<g>' : `<g class="${ring === RINGS[0] ? 'm' : 'n'}">`);
   const n = Math.max(1, Math.ceil(end / SEG));
   for (let i = 0; i < n; i++) {
     const a = START + (end * i) / n, b = START + (end * (i + 1)) / n;
@@ -126,9 +129,10 @@ for (const ring of RINGS) {
     defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(pa[0])}" y1="${f(pa[1])}" x2="${f(pb[0])}" y2="${f(pb[1])}"><stop offset="0" stop-color="${ring.ramp(i / n)}"/><stop offset="1" stop-color="${ring.ramp((i + 1) / n)}"/></linearGradient>`);
     body.push(`<path d="${band(ring.r, ring.w, a, last ? b : b + OVER, i === 0, last)}" fill="url(#${id})"/>`);
   }
+  body.push('</g>');
 }
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs.join('')}</defs>${body.join('')}</svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${motionStyle('agent-reliability', { x: CX, y: CY })}<defs>${defs.join('')}</defs>${body.join('')}</svg>\n`;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2] ?? resolve(here, '../../public/research/agent-reliability/cover-art.svg');

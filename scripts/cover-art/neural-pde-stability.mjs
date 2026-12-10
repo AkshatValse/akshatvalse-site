@@ -14,11 +14,13 @@
 // bump is an art shape (a Gaussian profile chosen for its look), not data or a computed solution. It is
 // deliberately calm and well behaved: no oscillation, no growth, nothing that hints at any result.
 //
-// Allowed SVG only: rect, circle, path, linear/radial gradients and stops. No filters, masks, text.
+// Allowed SVG only: rect, circle, path, linear/radial gradients and stops, and one group that carries
+// the slow breath of the row (scripts/cover-art-motion.mjs). No filters, masks, text.
 
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { motionStyle } from '../cover-art-motion.mjs';
 
 // ---- canvas and palette (MTAN; cream is the Kaleido highlight) ----
 const W = 1200, H = 1600;
@@ -86,7 +88,9 @@ const defs = [
 const body = [
   `<rect width="${W}" height="${H}" fill="url(#sky)"/>`,
   `<circle cx="${GLOW.cx}" cy="${GLOW.cy}" r="${GLOW.r}" fill="url(#glow)"/>`,
+  '<g class="m">',
   ...cols.map((c) => `<path d="${colPath(c)}" fill="url(#c${c.k})"/>`),
+  '</g>',
 ];
 
 // ---- checks ----
@@ -95,7 +99,7 @@ if (Math.abs(cols[N - 1].x + BW + GAP - W) > 1e-6) throw new Error('row is not c
 if (cols.some((c) => c.y + R > FADE_TOP - 24)) throw new Error('a column tip sits inside the fade');
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n` +
-  `<defs>\n${defs.join('\n')}\n</defs>\n${body.join('\n')}\n</svg>\n`;
+  `${motionStyle('neural-pde-stability', { x: W / 2, y: H })}\n<defs>\n${defs.join('\n')}\n</defs>\n${body.join('\n')}\n</svg>\n`;
 if (svg.length > 40 * 1024) throw new Error(`svg too large (${svg.length} bytes)`);
 const dest = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '../../public/research/neural-pde-stability/cover-art.svg');
 writeFileSync(dest, svg);
