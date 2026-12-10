@@ -807,3 +807,14 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, footer a:focus-
 .scheme-veil[data-from='dark'] { background: #000000; }
 @keyframes veil-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scheme-veil { display: none; } }
+
+/* 9.5 Copy feedback: in place of the icon swap, a check that draws itself in
+   the accent, then the word "Copied" (Clarity slides it out). motion.js adds
+   the <svg>; without it Clarity's own check icon shows, as before. */
+.code-copy-btn .copy-check { display: none; width: 1.15em; height: 1.15em; margin: 0 0.15em; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.code-copy-btn.copied .copy-check { display: inline-block; }
+.code-copy-btn.copied .copy-check + i { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .code-copy-btn.copied .copy-check path { stroke-dasharray: 1; animation: copy-draw 0.4s cubic-bezier(0.3, 0.6, 0.3, 1) 0.05s both; }
+}
+@keyframes copy-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

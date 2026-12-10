@@ -113,3 +113,32 @@ onScheme(() => {
   setTimeout(() => veil.remove(), 1200);
   document.body.append(veil);
 });
+
+// 8. Copy feedback. Clarity's copy button (main.js) swaps in a check icon and
+//    the word "Copied" for two seconds. Here the check is a stroke that draws
+//    itself (global.css, 9.5), and the result is announced to screen readers.
+//    The button and its click are Clarity's own, untouched.
+const copyButtons = document.querySelectorAll('.code-copy-btn');
+if (copyButtons.length) {
+  const status = document.createElement('span');
+  status.className = 'visually-hidden';
+  status.setAttribute('role', 'status');
+  document.body.append(status);
+  const NS = 'http://www.w3.org/2000/svg';
+  for (const btn of copyButtons) {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'copy-check');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M3 8.6l3.3 3.3L13 4.7');
+    path.setAttribute('pathLength', '1');
+    svg.append(path);
+    btn.insertBefore(svg, btn.firstChild);
+    if (!btn.getAttribute('aria-label')) btn.setAttribute('aria-label', 'Copy');
+    new MutationObserver(() => {
+      status.textContent = btn.classList.contains('copied') ? 'Copied to the clipboard' : '';
+    }).observe(btn, { attributes: true, attributeFilter: ['class'] });
+  }
+}
