@@ -442,7 +442,7 @@ div.container.blog img { height: auto; }
 
 /* highlight.js 'foundation' comment and keyword colours, darkened to pass WCAG AA on Clarity's code background. */
 .hljs-comment, .hljs-quote { color: #6a6a5c; }
-.hljs-keyword, .hljs-selector-tag { color: #00797a; }
+.hljs-keyword, .hljs-selector-tag, .hljs-number, .hljs-literal { color: #00797a; }
 
 /* Clarity's floating contents box is 300px wide at left: 20px; below 1600px the
    text column starts closer than that, so keep the box inside the margin. */
