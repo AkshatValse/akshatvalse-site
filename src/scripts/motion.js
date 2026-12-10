@@ -36,3 +36,61 @@ revealOnView(document.querySelectorAll('.container.blog .katex-display'), 0.6, (
   const terms = eq.querySelectorAll('.katex-html > .base, .katex-html > .tag');
   terms.forEach((t, i) => t.style.setProperty('--i', String(Math.min(i, 14))));
 });
+
+// 5. The reading rail (paper pages): a thin line at the right edge that fills
+//    as the page is read, with one tick per section (the same headings as
+//    Clarity's contents box); the current one is marked and each scrolls to its
+//    section. Below 1200px it is only a bar along the top (global.css, 9.3).
+//    The line is measured against a reference that moves from the top of the
+//    screen to the bottom as the page scrolls, so it is empty at the start,
+//    full at the end, and passes each tick as its heading passes the line.
+function readingRail() {
+  const heads = [...document.querySelectorAll('.container.blog.main :is(h1, h2.section-heading)')];
+  if (heads.length < 2) return;
+  const rail = document.createElement('nav');
+  rail.className = 'read-rail';
+  rail.setAttribute('aria-label', 'Sections of this page');
+  const fill = document.createElement('span');
+  fill.className = 'read-rail-fill';
+  rail.append(fill);
+  const ticks = heads.map((h) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'read-rail-tick';
+    const label = document.createElement('span');
+    label.textContent = h.textContent.trim();
+    b.append(label);
+    b.addEventListener('click', () => h.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' }));
+    rail.append(b);
+    return b;
+  });
+  document.body.append(rail);
+
+  let start = 0, span = 1, tops = [], raf = 0, current = -1;
+  const docTop = (el) => el.getBoundingClientRect().top + scrollY;
+  const update = () => {
+    raf = 0;
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    const ref = scrollY + innerHeight * Math.min(1, scrollY / max);
+    rail.style.setProperty('--p', Math.min(1, Math.max(0, (ref - start) / span)).toFixed(4));
+    rail.toggleAttribute('data-on', scrollY > start - innerHeight * 0.75);
+    let now = -1;
+    for (let i = 0; i < tops.length; i++) if (tops[i] <= ref + 2) now = i;
+    if (now === current) return;
+    current = now;
+    ticks.forEach((t, i) => { if (i === now) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+  };
+  const measure = () => {
+    tops = heads.map(docTop);
+    start = tops[0];
+    span = Math.max(1, document.documentElement.scrollHeight - start);
+    ticks.forEach((t, i) => t.style.setProperty('--at', ((tops[i] - start) / span).toFixed(4)));
+    update();
+  };
+  const onScroll = () => { raf ||= requestAnimationFrame(update); };
+  addEventListener('scroll', onScroll, { passive: true });
+  // The page's height changes as images load and figures start: measure again.
+  new ResizeObserver(() => { raf ||= requestAnimationFrame(measure); }).observe(document.body);
+  measure();
+}
+readingRail();
