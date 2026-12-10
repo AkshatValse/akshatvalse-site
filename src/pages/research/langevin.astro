@@ -16,6 +16,7 @@ import Slides from '../../components/clarity/Slides.astro';
 import CodeBlock from '../../components/clarity/CodeBlock.astro';
 import Icon from '../../components/clarity/Icon.astro';
 import Tex from '../../components/Tex.astro';
+import KeyNumbers from '../../components/KeyNumbers.astro';
 import HeroSim from '../../components/HeroSim.astro';
 import DiffusivityFigure from '../../components/DiffusivityFigure.astro';
 import DiffusionSampler from '../../components/DiffusionSampler.astro';
@@ -804,6 +805,19 @@ const wellR = MX(xMin);
       The draft is in advisor review with Dr. Herzog. Its methods and results are held back pending
       submission.
     </p>
+  </Container>
+
+  <!-- The numbers the page has reached by here, each as stated above or in the table below -->
+  <Container>
+    <KeyNumbers
+      note="From the repository’s saved runs; the diffusivity is from this site’s check script."
+      items={[
+        { value: '30', unit: 'of 30', label: 'coordinate–step-size cases in which ULA’s measured variance lies within three estimated standard errors of the exact v(h)' },
+        { value: '0.595', label: 'MALA’s acceptance rate at h = 0.4, the largest step of the sweep; it starts at 0.999' },
+        { value: '−1.032', label: 'slope of MALA’s log crossing rate against the barrier, fitted on μ ≤ 4.0; the leading exponential’s slope is −1' },
+        { value: '0.6218', label: 'long-time diffusivity D̂(2000), with standard error 0.0098, against the Lifson–Jackson value 0.62386…' },
+      ]}
+    />
   </Container>
 
   <!-- Conclusion -->

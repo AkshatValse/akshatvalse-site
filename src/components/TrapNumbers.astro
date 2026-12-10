@@ -56,25 +56,7 @@ const end = hf[hf.length - 1];
 
 <script>
   // Count up and draw once, on first view; only if the strip starts off screen.
-  const box = document.querySelector<HTMLElement>('[data-numbers]');
-  if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches && box.getBoundingClientRect().top > innerHeight) {
-    const nums = [...box.querySelectorAll<HTMLElement>('[data-count]')];
-    for (const n of nums) n.textContent = '0';
-    box.setAttribute('data-armed', '');
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      box.setAttribute('data-in', '');
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const u = Math.min(1, (now - t0) / 1100), k = 1 - (1 - u) ** 3;
-        for (const n of nums) n.textContent = Math.round(Number(n.dataset.count) * k).toLocaleString('en-US');
-        if (u < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }, { threshold: 0.5 });
-    io.observe(box);
-  }
+  import '../scripts/count.js';
 </script>
 
 <style>

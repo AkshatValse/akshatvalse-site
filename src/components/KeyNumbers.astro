@@ -1,0 +1,64 @@
+---
+/**
+ * A strip of a page's key numbers, in the manner of TrapNumbers.astro (Inside
+ * the Trap): a large figure over one line saying what it is.
+ *
+ * Every figure is one the page already states, typed here exactly as the page
+ * prints it, with a label that says where it comes from; nothing is computed
+ * or rounded. The markup carries the final text. When the strip is still
+ * below the screen as the page loads and motion is allowed,
+ * src/scripts/count.js counts each figure up once as it scrolls into view.
+ */
+interface Item {
+  /** The figure exactly as the page prints it, e.g. "0.595", "−1.032", "4,000,000". */
+  value: string;
+  /** Small text after the figure, e.g. "of 30". */
+  unit?: string;
+  /** What the figure is, in the page's own words. */
+  label: string;
+}
+interface Props { items: Item[]; note?: string }
+const { items, note } = Astro.props;
+
+/** The number behind a printed figure, and how many decimals it shows. */
+const parse = (v: string) => {
+  const plain = v.replace('−', '-').replace(/,/g, '');
+  if (!/^-?\d+(\.\d+)?$/.test(plain)) throw new Error(`KeyNumbers: "${v}" is not a plain number`);
+  return { n: Number(plain), dp: (plain.split('.')[1] ?? '').length };
+};
+---
+
+<dl class="key-numbers" data-numbers style={`--cols: ${items.length}`}>
+  {items.map((it) => {
+    const { n, dp } = parse(it.value);
+    return (
+      <div>
+        <dt><b data-count={n} data-decimals={dp} class:list={{ long: it.value.length > 6 }}>{it.value}</b>{it.unit && <> {it.unit}</>}</dt>
+        <dd>{it.label}</dd>
+      </div>
+    );
+  })}
+</dl>
+{note && <p class="key-numbers-note">{note}</p>}
+
+<script>
+  import '../scripts/count.js';
+</script>
+
+<style>
+  .key-numbers {
+    display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 1.5em 2.5vw;
+    margin: 0 0 1.2vh; padding: 2vh 0; border-block: 1px solid var(--rule-strong);
+  }
+  .key-numbers > div { display: grid; align-content: start; gap: 0.4em; }
+  .key-numbers dt {
+    font-family: 'Poppins', sans-serif; font-size: 18px; color: var(--ink-2); line-height: 1.1;
+    font-variant-numeric: tabular-nums; min-height: 2.6rem; display: flex; align-items: flex-end; gap: 0.3em; white-space: nowrap;
+  }
+  .key-numbers dt b { font-size: 2.6rem; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1; }
+  .key-numbers dt b.long { font-size: 2rem; }
+  .key-numbers dd { margin: 0; font-family: 'Poppins', sans-serif; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .key-numbers-note { font-family: 'Poppins', sans-serif; font-size: 12px; line-height: 1.45; color: var(--ink-2); padding: 0 0 2vh; }
+  @media (max-width: 900px) { .key-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .key-numbers dt b { font-size: 2.2rem; } .key-numbers dt b.long { font-size: 1.55rem; } }
+</style>
