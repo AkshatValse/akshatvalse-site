@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   kindOf, isEdu, isRelayOrCloud, groupReads, summarise, dwellByPage, newNetworks, networkKey, parseWatchlist, isWatched,
-  timeline, safeOrgPattern,
+  timeline, safeOrgPattern, reclassListed, viewsWithoutReads, eventCounts, sectionReach, countBy,
 } from './report.js';
 
 const R = (o) => ({ ts: '2026-11-10T15:00Z', path: '/research', org: 'Iowa State University', asn: 2698, device: 'desktop', dwell: '30s-2m', scroll: 2, ...o });
@@ -96,4 +96,33 @@ test('--org patterns are refused unless they are safe to put in SQL', () => {
   assert.equal(safeOrgPattern('iowa state'), 'iowa state');
   assert.equal(safeOrgPattern("o'reilly"), "o''reilly");
   for (const bad of ["'; DROP TABLE visits; --", 'a', 'x'.repeat(61), '50%', 'a_b', 'x;y', '', null, undefined]) assert.equal(safeOrgPattern(bad), null, String(bad));
+});
+
+test('listed networks count as automated, old rows too', () => {
+  const rows = [V({ asn: 132203 }), V({ asn: 132203, bot: 2 }), V({ asn: 2698 }), V({ asn: 132203, bot: 1, bot_kind: 'search' })];
+  const out = reclassListed(rows, new Set([132203]));
+  assert.deepEqual(out.map((v) => [v.bot, v.bot_kind]), [[1, 'listed-network'], [1, 'listed-network'], [0, null], [1, 'search']]);
+  assert.equal(rows[0].bot, 0, 'input unchanged');
+});
+
+test('many views and no reads is flagged; any read clears it', () => {
+  const nets = [{ org: 'A', views: 334, reads: 0 }, { org: 'B', views: 50, reads: 1 }, { org: 'C', views: 19, reads: 0 }, { org: 'D', views: 20, reads: 0 }];
+  assert.deepEqual(viewsWithoutReads(nets).map((n) => n.org), ['A', 'D']);
+});
+
+test('events are counted per label, with distinct networks; sections in page order', () => {
+  const E = (o) => ({ ts: '2026-11-10T15:00Z', path: '/research/inside-the-trap', org: 'X', asn: 1, device: 'desktop', ...o });
+  const rows = [E({ kind: 'out', label: 'arxiv' }), E({ kind: 'out', label: 'arxiv', asn: 2 }), E({ kind: 'out', label: 'pdf' }),
+    E({ kind: 'section', label: 'abstract' }), E({ kind: 'section', label: 'introduction' }), E({ kind: 'section', label: 'introduction', path: '/other' })];
+  assert.deepEqual(eventCounts(rows).filter((e) => e.kind === 'out'), [
+    { kind: 'out', label: 'arxiv', times: 2, networks: 2 }, { kind: 'out', label: 'pdf', times: 1, networks: 1 },
+  ]);
+  assert.deepEqual(sectionReach(rows, '/research/inside-the-trap', ['introduction', 'model-f', 'abstract']),
+    [{ section: 'introduction', times: 1 }, { section: 'model-f', times: 0 }, { section: 'abstract', times: 1 }]);
+});
+
+test('views by language or tag leave out rows without one', () => {
+  const rows = [V({ lang: 'ko', ref: 'talk' }), V({ lang: 'ko', asn: 1 }), V({ lang: null, ref: 'talk' })];
+  assert.deepEqual(countBy(rows, 'lang').map(({ lang, views, networks }) => [lang, views, networks]), [['ko', 2, 2]]);
+  assert.deepEqual(countBy(rows, 'ref').map(({ ref, views }) => [ref, views]), [['talk', 2]]);
 });

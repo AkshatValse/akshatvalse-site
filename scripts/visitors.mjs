@@ -29,8 +29,10 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   kindOf, isEdu, summarise, dwellByPage, DWELL_ORDER, newNetworks, networkKey, parseWatchlist, isWatched,
-  timeline, safeOrgPattern, groupReads, isRelayOrCloud,
+  timeline, safeOrgPattern, groupReads, isRelayOrCloud, reclassListed, viewsWithoutReads, eventCounts, sectionReach, countBy,
 } from '../analytics/report.js';
+import { AUTOMATED_ASNS } from '../analytics/visit.js';
+import { SECTIONS } from '../analytics/events.js';
 
 const WRANGLER = 'wrangler@4.159.0';
 const DB = 'akshatvalse-visits';
@@ -55,7 +57,9 @@ if (opt.org !== undefined && !orgPattern) {
 // Same format as the stored hour stamps, so string comparison is exact.
 const since = new Date(Date.now() - days * 86400e3).toISOString().slice(0, 13) + ':00Z';
 
-function query(sql) {
+/** `optional`: return null instead of exiting when the query fails, for
+ *  columns and tables that a migration not yet applied would add. */
+function query(sql, { optional = false } = {}) {
   let out;
   try {
     // Windows has no `npx` executable (only npx.cmd, which execFileSync refuses
@@ -67,6 +71,7 @@ function query(sql) {
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024,
     });
   } catch (e) {
+    if (optional) return null;
     let why = null;
     try { why = JSON.parse(e.stdout || e.stderr)?.error?.text; } catch { /* not JSON */ }
     console.error(`Could not read the visits database: ${why ?? e.message}`);
@@ -98,12 +103,22 @@ let watch = [];
 const star = (org) => (isWatched(org, watch) ? '*' : '');
 
 const orgSql = orgPattern ? ` AND org LIKE '%${orgPattern}%'` : '';
-let visits = query(`SELECT id, ts, path, country, org, asn, referrer, from_path, device, bot, bot_kind FROM visits
-  WHERE ts >= '${since}'${orgSql} ORDER BY ts, id`);
-let reads = query(`SELECT ts, path, country, org, asn, device, dwell, scroll FROM reads WHERE ts >= '${since}'${orgSql}`);
+const visitCols = 'id, ts, path, country, org, asn, referrer, from_path, device, bot, bot_kind';
+const visitWhere = `FROM visits WHERE ts >= '${since}'${orgSql} ORDER BY ts, id`;
+// lang and ref come from migrations/0003; before it is applied, report without them.
+let visits = query(`SELECT ${visitCols}, lang, ref ${visitWhere}`, { optional: true });
+const has0003 = visits !== null;
+if (!has0003) visits = query(`SELECT ${visitCols} ${visitWhere}`);
+// Networks listed as automated count as such, rows from before the listing too.
+visits = reclassListed(visits, AUTOMATED_ASNS);
+let reads = query(`SELECT ts, path, country, org, asn, device, dwell, scroll FROM reads WHERE ts >= '${since}'${orgSql}`)
+  .filter((r) => !AUTOMATED_ASNS.has(r.asn));
+let events = (has0003 && query(`SELECT ts, path, country, org, asn, device, kind, label FROM events WHERE ts >= '${since}'${orgSql}`, { optional: true })) || [];
+events = events.filter((e) => !AUTOMATED_ASNS.has(e.asn));
 if (opt.edu) {
   visits = visits.filter((v) => isEdu(v.org));
   reads = reads.filter((r) => isEdu(r.org));
+  events = events.filter((e) => isEdu(e.org));
 }
 const isCv = (p) => /^\/akshat-valse-cv-\d{4}-\d{2}\.pdf$/.test(p);
 const pageVisits = visits.filter((v) => !isCv(v.path));
@@ -207,6 +222,35 @@ const refs = new Map();
 for (const v of people.filter((x) => x.referrer !== 'internal')) refs.set(v.referrer ?? '(direct)', (refs.get(v.referrer ?? '(direct)') ?? 0) + 1);
 table([...refs.entries()].map(([referrer, views]) => ({ referrer, views })).sort((a, b) => b.views - a.views).slice(0, 20),
   [['referrer', 30, null, 'from'], ['views', 6, null, 'views']]);
+
+// Outreach tags and languages (page views by people).
+if (!has0003) console.log('\n(languages, outreach tags and events need migrations/0003_events_lang_ref.sql on the remote database)');
+else {
+  console.log('\nOutreach tags (?ref=), page views by people');
+  table(countBy(people, 'ref'), [['ref', 32, null, 'tag'], ['views', 6, null, 'views'], ['networks', 8, null, 'networks'], ['last', 14, local, 'last']]);
+
+  console.log('\nBrowser languages (primary language, page views by people)');
+  table(countBy(people, 'lang').slice(0, 20), [['lang', 6, null, 'lang'], ['views', 6, null, 'views'], ['networks', 8, null, 'networks']]);
+
+  // Events, from the read beacon: each at most once per page load.
+  const ev = eventCounts(events);
+  const kindTable = (kind, title, what) => {
+    console.log(`\n${title}`);
+    table(ev.filter((e) => e.kind === kind), [['label', 20, null, what], ['times', 6, null, 'times'], ['networks', 8, null, 'networks']]);
+  };
+  kindTable('sim', 'Live figures (started; for the trap figure, how far the replay got: burst, cap, end)', 'event');
+  kindTable('out', 'Links followed to other sites, by destination', 'to');
+  kindTable('copy', 'Copied (BibTeX citation, email address)', 'what');
+  for (const [path, order] of Object.entries(SECTIONS)) {
+    console.log(`\nSections of ${path} that came into view (page loads, in page order)`);
+    table(sectionReach(events, path, order), [['section', 20, null, 'section'], ['times', 6, null, 'times']]);
+  }
+}
+
+console.log('\nNetworks with 20 or more page views and no reads (likely automated; add one by number to AUTOMATED_ASNS in analytics/visit.js only after checking)');
+table(viewsWithoutReads(nets).slice(0, 15), [
+  ['org', 40, (o) => o ?? '(unknown)', 'network'], ['asn', 7, null, 'ASN'], ['countries', 9, null, 'country'], ['views', 5, null, 'views'], ['pages', 5, null, 'pages'],
+]);
 
 console.log('\nAutomated fetches by kind (assistant and preview mean a person asked about or shared the link)');
 const kinds = new Map();

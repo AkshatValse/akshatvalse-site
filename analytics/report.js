@@ -141,3 +141,53 @@ export function timeline(visits, reads) {
 export function safeOrgPattern(p) {
   return typeof p === 'string' && /^[\p{L}\p{N} .,&'()/-]{2,60}$/u.test(p) ? p.replace(/'/g, "''") : null;
 }
+
+/** Rows from a network in AUTOMATED_ASNS count as automated, also rows stored
+ *  before the network was listed. Returns new rows; the input is unchanged. */
+export function reclassListed(visits, asns) {
+  return visits.map((v) => (asns.has(v.asn) && v.bot !== 1 ? { ...v, bot: 1, bot_kind: 'listed-network' } : v));
+}
+
+/** Networks with at least `min` page views by people and not one read: the
+ *  pattern of automated traffic that claims to be a browser. A candidate for
+ *  AUTOMATED_ASNS, to check by hand. `nets` as built in scripts/visitors.mjs. */
+export function viewsWithoutReads(nets, min = 20) {
+  return nets.filter((n) => n.views >= min && n.reads === 0).sort((a, b) => b.views - a.views);
+}
+
+/** Event rows counted per kind and label: `times` rows, and `networks`, the
+ *  number of distinct networks. Most first within each kind. */
+export function eventCounts(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    const k = `${r.kind}:${r.label}`;
+    const c = m.get(k) ?? { kind: r.kind, label: r.label, times: 0, nets: new Set() };
+    c.times += 1; c.nets.add(networkKey(r));
+    m.set(k, c);
+  }
+  return [...m.values()].map(({ nets, ...c }) => ({ ...c, networks: nets.size }))
+    .sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : b.times - a.times));
+}
+
+/** How many page loads reached each section of a page, in the page's order
+ *  (`order`, from SECTIONS in analytics/events.js), with sections never reached
+ *  as 0. */
+export function sectionReach(rows, path, order) {
+  const n = new Map(order.map((s) => [s, 0]));
+  for (const r of rows) if (r.kind === 'section' && r.path === path && n.has(r.label)) n.set(r.label, n.get(r.label) + 1);
+  return order.map((section) => ({ section, times: n.get(section) }));
+}
+
+/** Page views counted by a field (`lang`, `ref`), with the networks they came
+ *  from; rows where it is null are left out. */
+export function countBy(visits, field) {
+  const m = new Map();
+  for (const v of visits) {
+    const k = v[field];
+    if (k == null) continue;
+    const c = m.get(k) ?? { [field]: k, views: 0, nets: new Set(), last: '' };
+    c.views += 1; c.nets.add(networkKey(v)); if (v.ts > c.last) c.last = v.ts;
+    m.set(k, c);
+  }
+  return [...m.values()].map(({ nets, ...c }) => ({ ...c, networks: nets.size })).sort((a, b) => b.views - a.views);
+}
