@@ -675,20 +675,27 @@ div.container.blog img { height: auto; }
    without the movement.
    ========================================================================== */
 
-/* Links in running text: a thin, half-strength underline that settles lower
-   and goes full strength on hover. */
-p a:not([class]), li a:not([class]), .caption a, footer a {
-  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+/* Links in running text: a thin, half-strength line under the words; on hover
+   or focus a second line in the accent draws over it from left to right (and
+   withdraws the same way). Both are background layers, so the line can grow;
+   print and forced colours get an ordinary underline. Body text only: the
+   navigation, buttons, pills and index rows are not matched. */
+p a:not([class]), li a:not([class]), .caption a {
+  text-decoration: none;
+  background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(color-mix(in srgb, currentColor 45%, transparent), color-mix(in srgb, currentColor 45%, transparent));
+  background-repeat: no-repeat; background-position: 0 100%; background-size: 0 1.5px, 100% 1px;
 }
-p a:not([class]):hover, li a:not([class]):hover, .caption a:hover, footer a:hover,
-p a:not([class]):focus-visible, li a:not([class]):focus-visible, footer a:focus-visible {
-  text-underline-offset: 0.3em; text-decoration-color: currentColor;
+p a:not([class]):hover, li a:not([class]):hover, .caption a:hover,
+p a:not([class]):focus-visible, li a:not([class]):focus-visible, .caption a:focus-visible {
+  text-decoration: none; background-size: 100% 1.5px, 100% 1px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  p a:not([class]), li a:not([class]), .caption a, footer a {
-    transition: text-underline-offset 0.25s ease, text-decoration-color 0.25s ease;
-  }
+  p a:not([class]), li a:not([class]), .caption a { transition: background-size 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+/* The publication list's titles stay bare, as before. */
+.paper-row .paper a { background-image: none; }
+@media print, (forced-colors: active) {
+  p a:not([class]), li a:not([class]), .caption a { background-image: none; text-decoration: underline; }
 }
 
 /* Artwork in a tile lifts a little toward the reader on hover or focus. */
