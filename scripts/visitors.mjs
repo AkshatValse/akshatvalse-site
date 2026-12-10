@@ -24,7 +24,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve, relative, isAbsolute } from 'node:path';
+import { join, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
@@ -58,7 +58,12 @@ const since = new Date(Date.now() - days * 86400e3).toISOString().slice(0, 13) +
 function query(sql) {
   let out;
   try {
-    out = execFileSync('npx', ['--yes', WRANGLER, 'd1', 'execute', DB, '--remote', '--json', '--command', sql], {
+    // Windows has no `npx` executable (only npx.cmd, which execFileSync refuses
+    // without a shell), so run npm's own npx script with this Node instead.
+    const [cmd, pre] = process.platform === 'win32'
+      ? [process.execPath, [join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js')]]
+      : ['npx', []];
+    out = execFileSync(cmd, [...pre, '--yes', WRANGLER, 'd1', 'execute', DB, '--remote', '--json', '--command', sql], {
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024,
     });
   } catch (e) {
