@@ -653,3 +653,65 @@ div.container.blog img { height: auto; }
 }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
+
+/* ==========================================================================
+   7. Small motions, CSS only: links, artwork, the copy tick
+
+   Each is a transition on hover or focus, or a one-shot animation on a
+   class the page already sets; under reduced motion the end state is shown
+   without the movement.
+   ========================================================================== */
+
+/* Links in running text: a thin, half-strength underline that settles lower
+   and goes full strength on hover. */
+p a:not([class]), li a:not([class]), .caption a, footer a {
+  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+p a:not([class]):hover, li a:not([class]):hover, .caption a:hover, footer a:hover,
+p a:not([class]):focus-visible, li a:not([class]):focus-visible, footer a:focus-visible {
+  text-underline-offset: 0.3em; text-decoration-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  p a:not([class]), li a:not([class]), .caption a, footer a {
+    transition: text-underline-offset 0.25s ease, text-decoration-color 0.25s ease;
+  }
+}
+
+/* Artwork in a tile lifts a little toward the reader on hover or focus. */
+.tile .thumb > img, .tile .thumb > picture > img { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tile:hover .thumb > img, .tile:focus-visible .thumb > img,
+.tile:hover .thumb > picture > img, .tile:focus-visible .thumb > picture > img { transform: scale(1.03); }
+
+/* Copy: Clarity's button already swaps in a check and the word "Copied";
+   the check pops once and the word slides out. */
+@media (prefers-reduced-motion: no-preference) {
+  .code-copy-btn .copy-text { transition: max-width 0.3s ease, opacity 0.25s ease, margin-left 0.3s ease; }
+  .code-copy-btn.copied i { animation: copy-tick 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+}
+@keyframes copy-tick { from { transform: scale(0.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tile .thumb > img, .tile .thumb > picture > img { transition: none; }
+}
+
+/* ==========================================================================
+   8. Film grain on the black, dark scheme only
+
+   A fixed layer of static noise (an SVG turbulence filter as a data: image,
+   allowed by the CSP's img-src) under every block, so it shows only where the
+   page itself is black, at 3.5% opacity: the black stays black to the eye.
+   It does not move.
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  :root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.6 0 0 0 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  body::before, .site-nav::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.035;
+    background-image: var(--grain);
+  }
+  /* The phone bar is opaque black over the page: give it the same grain, lined
+     up with the page's (both start at the top left of the screen). */
+  .site-nav::before { display: none; }
+  @media screen and (max-width: 769px) { .site-nav::before { display: block; position: absolute; } }
+}
+@media print { body::before { display: none; } }

@@ -85,7 +85,11 @@ if (nav) {
 
 // Clarity's main.js and navbar.js build icon-only buttons without names; label them.
 const nameButtons = () => {
-  for (const b of document.querySelectorAll('.code-copy-btn:not([aria-label])')) b.setAttribute('aria-label', 'Copy code');
+  for (const b of document.querySelectorAll('.code-copy-btn:not([aria-label])')) {
+    b.setAttribute('aria-label', 'Copy code');
+    // Clarity writes "Copied" here after a copy; say it to screen readers too.
+    b.querySelector('.copy-text')?.setAttribute('role', 'status');
+  }
   for (const b of document.querySelectorAll('.nav-collapse:not([aria-label])')) b.setAttribute('aria-label', 'Show or hide the contents');
 };
 nameButtons();
