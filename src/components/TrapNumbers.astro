@@ -31,11 +31,11 @@ const end = hf[hf.length - 1];
 <dl class="trap-numbers" data-numbers>
   <div>
     <dt><b data-count={f.further.stuck}>{fmt(f.further.stuck)}</b> of {fmt(f.further.seeds)}</dt>
-    <dd>further seeds in which the burst, with no cap, leaves the engine stuck at zero hits</dd>
+    <dd>further seeds of this page's simulator in which the burst, with no cap, leaves the engine stuck at zero hits</dd>
   </div>
   <div>
     <dt><b data-count={Math.round(f.trapped.sessions)}>{fmt(f.trapped.sessions)}</b></dt>
-    <dd>sessions backed up, on average, in the trapped engine over the last {fmt(f.window[1] - f.window[0])} s</dd>
+    <dd>sessions backed up, on average, in the simulated trapped engine over the last {fmt(f.window[1] - f.window[0])} s</dd>
   </div>
   <div>
     <dt><b data-count={f.cap}>{f.cap}</b></dt>
