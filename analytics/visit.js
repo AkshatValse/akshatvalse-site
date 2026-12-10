@@ -81,6 +81,27 @@ export const REF_PATTERN = /^[a-z0-9-]{1,32}$/;
  *  matter. Add a network only from that pattern, not to hide a reader. */
 export const AUTOMATED_ASNS = new Set([
   132203, // "6 COLLYER QUAY", a cloud network
+  // Added 2026-12-10: cloud and hosting networks with five or more page views
+  // in 30 days and not one read (npm run visitors).
+  45090,  // Tencent Cloud (CN): one page, every day, never a read
+  9009,   // M247 ("UAB code200"), a hosting network many proxies use
+  396982, // Google Cloud
+  137409, // "Private Customer": every page twice within one hour
+  212238, // "Private Customer", a proxy network in several countries
+  14061,  // DigitalOcean
+  24940,  // Hetzner
+  31898,  // Oracle Cloud
+  50300,  // CustodianDC
+  60068,  // Datacamp (CDN77)
+  218785, // TC Datacenter
+  197170, // TechTies
+  16276,  // OVH
+  14618,  // Amazon AWS
+  18779,  // EGIHosting
+  25369,  // Hydra Communications
+  20473,  // Vultr
+  62874,  // web2objects
+  203273, // NetCrafters
 ]);
 
 /** User agents that are not a person reading the page. Link-preview fetchers
