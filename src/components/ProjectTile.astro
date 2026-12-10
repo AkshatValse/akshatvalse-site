@@ -14,6 +14,7 @@ const href = `/research/${p.slug}`;
 <div>
   <a class="project-cover" href={href} data-theme={p.theme} style={p.frame} aria-label={p.title}>
     <img
+      style={`view-transition-name: art-${p.slug}`}
       src={p.art}
       alt={p.artAlt}
       width="1200"

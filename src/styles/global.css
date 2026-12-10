@@ -575,3 +575,21 @@ div.container.blog img { height: auto; }
   .figure-frame, .hero, .widget-plot { outline: 1px solid var(--rule); outline-offset: -1px; }
 }
 
+/* ==========================================================================
+   6. Research tile to project page: the artwork morphs across the navigation
+
+   Cross-document View Transitions, CSS only. Each project's artwork carries
+   view-transition-name art-<slug> on its Research tile (ProjectTile.astro)
+   and on its page's title band (TitleBand.astro), so Chrome and Safari morph
+   one into the other, forward and Back; the rest of the page cross-fades.
+   Navigation stays a full page load. Browsers without support navigate as
+   before, and reduced motion turns the transition off.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  /* The bar is the same on every page: hold it still rather than fade it out and in. */
+  .site-nav { view-transition-name: site-nav; }
+  ::view-transition-group(*) { animation-duration: 400ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; animation-timing-function: ease-out; }
+}

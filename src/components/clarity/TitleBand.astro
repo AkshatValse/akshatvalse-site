@@ -18,8 +18,10 @@ interface Props {
   theme?: string;
   /** Image cover: the foreground over its own 24px-blurred copy, as in Clarity. */
   cover?: { src: string; srcSmall?: string; alt: string; width?: number; height?: number; portrait?: boolean };
+  /** view-transition-name of the cover artwork, matching the Research tile it opens from (global.css, section 6). */
+  artName?: string;
 }
-const { background = '#E0E4E6', bandStyle, white = false, theme, cover } = Astro.props;
+const { background = '#E0E4E6', bandStyle, white = false, theme, cover, artName } = Astro.props;
 const hasCustomCover = Astro.slots.has('cover');
 const hasCover = !!cover || hasCustomCover;
 ---
@@ -39,7 +41,7 @@ const hasCover = !!cover || hasCustomCover;
     {cover && (
       <div class="blog-cover">
         <img class="foreground" src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
-          style={cover.portrait ? 'height: auto; aspect-ratio: 4 / 5; object-fit: cover' : 'height: auto'} fetchpriority="high" />
+          style={(cover.portrait ? 'height: auto; aspect-ratio: 4 / 5; object-fit: cover' : 'height: auto') + (artName ? `; view-transition-name: ${artName}` : '')} fetchpriority="high" />
         <img class="background" src={cover.srcSmall ?? cover.src} alt="" aria-hidden="true"
           style={cover.portrait ? 'height: auto; aspect-ratio: 4 / 5; object-fit: cover' : 'height: auto'} />
       </div>
