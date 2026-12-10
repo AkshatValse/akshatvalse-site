@@ -170,7 +170,7 @@ const TWIN_TRAP = twin('trap');
   slug="inside-the-trap"
   description="Why a burst of agent traffic can trap a prefix-cached LLM serving engine at zero cache hits, the renewal law of the trap, and a session cap that rescues it."
   authors="by Akshat Valse & Ali Jannesari"
-  affiliation="Department of Computer Science, Iowa State University"
+  affiliation='<a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a>, Department of Computer Science, Iowa State University'
   abstract="We study a failure of prefix-cached LLM serving in which a burst of agent sessions can trap the engine: every turn misses the cache, at a load it served before. We prove a renewal law for an idealization of the trapped state; in that model, for our workload, a trap's measured throughput overstates the recovery threshold. In registered tests, a 200-session burst left the engine at zero hits to the end in all 30 runs, and a session cap rescued all 9 established traps without shedding a session."
   buttons={[
     { label: 'Paper', href: ARXIV, icon: 'paper' },

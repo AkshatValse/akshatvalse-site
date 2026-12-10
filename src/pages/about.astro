@@ -34,7 +34,7 @@ const THEMES: { name: string; items: { slug: string; html: string }[] }[] = [
     items: [
       {
         slug: 'inside-the-trap',
-        html: `, my preprint with Ali Jannesari of the SwAPP Lab (<a href="${ARXIV_TRAP}">arXiv:2611.08902</a>), explains why a burst of agent traffic can leave an LLM serving engine stuck at a load it handled before, and how a session cap gets it out.`,
+        html: `, my preprint with Ali Jannesari in the <a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a> (<a href="${ARXIV_TRAP}">arXiv:2611.08902</a>), explains why a burst of agent traffic can leave an LLM serving engine stuck at a load it handled before, and how a session cap gets it out.`,
       },
       {
         slug: 'agent-reliability',
@@ -143,7 +143,7 @@ const themes = THEMES.map((t) => ({ ...t, items: t.items.map((i) => ({ p: bySlug
       <div class="about-label"><p>05&nbsp;/&nbsp;Awards</p></div>
       <div class="about-body">
         <ul>
-          {AWARDS.map((a) => <li>{a}</li>)}
+          {AWARDS.map((a) => <li><Fragment set:html={a} /></li>)}
         </ul>
       </div>
 

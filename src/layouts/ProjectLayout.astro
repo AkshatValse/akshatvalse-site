@@ -23,7 +23,7 @@ interface Props {
   title?: string;
   /** Author line, e.g. "Akshat Valse and Ali Jannesari". */
   authors: string;
-  /** Affiliation line under the authors. */
+  /** Affiliation line under the authors (HTML: it may carry a link). */
   affiliation: string;
   abstract: string;
   buttons?: LinkButton[];
@@ -59,7 +59,7 @@ const { prev, next } = neighbours(slug);
   >
     <h1 class="title">{title ?? p.title}</h1>
     <p class="author">{authors}</p>
-    <p class="author" style="padding-top: 0px;">{affiliation}</p>
+    <p class="author" style="padding-top: 0px;"><Fragment set:html={affiliation} /></p>
     <p class="abstract">{abstract}</p>
     {buttons.length > 0 && (
       <div class="info">
