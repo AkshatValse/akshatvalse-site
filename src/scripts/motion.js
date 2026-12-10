@@ -27,3 +27,12 @@ function revealOnView(els, threshold, prepare) {
 // 1. Figures wake: a widget's plot fades in as it arrives (the canvases of the
 //    live figures fade in from CSS alone, when their script un-hides them).
 revealOnView(document.querySelectorAll('.widget-plot'), 0.25);
+
+// 2. Equations draw in. KaTeX (rendered at build time) breaks a display
+//    equation into .base boxes at its relations and binary operators: those are
+//    the terms, and each takes its place in turn. The MathML copy that screen
+//    readers use is untouched.
+revealOnView(document.querySelectorAll('.container.blog .katex-display'), 0.6, (eq) => {
+  const terms = eq.querySelectorAll('.katex-html > .base, .katex-html > .tag');
+  terms.forEach((t, i) => t.style.setProperty('--i', String(Math.min(i, 14))));
+});

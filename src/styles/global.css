@@ -744,3 +744,14 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, footer a:focus-
 }
 @keyframes fig-wake { from { opacity: 0; } }
 @media print { [data-rv], [data-rv] * { opacity: 1 !important; transform: none !important; } }
+
+/* 9.2 Equations draw in: the terms of a display equation (KaTeX's .base boxes)
+   rise into place one after another, the first time it is seen. */
+@media (prefers-reduced-motion: no-preference) {
+  .katex-display[data-rv] .katex-html > :is(.base, .tag) { opacity: 0; transform: translateY(0.3em); }
+  .katex-display[data-rv='in'] .katex-html > :is(.base, .tag) {
+    opacity: 1; transform: none;
+    transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: calc(var(--i, 0) * 75ms);
+  }
+}
