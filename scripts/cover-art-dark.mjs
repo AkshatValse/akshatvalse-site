@@ -1,28 +1,36 @@
-// Dark variants of the cover art: public/research/<slug>/cover-art-dark.svg.
+// Night editions of the cover art: public/research/<slug>/cover-art-dark.svg.
 // Run from the site root:  node scripts/cover-art-dark.mjs
 // `npm run cover-art` runs it last, after the scripts in scripts/cover-art/ have written the
 // light covers it reads.
 //
-// Each light cover is pastel on a pale ground. On the black page that glares, and dimming it
-// with a CSS filter only makes it muddy. This script redraws the same SVG, shape for shape, with
-// every colour moved in OKLab (perceptual lightness L and chroma C; the hue is kept). Each colour
-// plays one of three roles:
+// The light covers are pastel prints on a pale ground. The dark page is true black, so the night
+// edition is the same drawing, shape for shape, lit the other way round: the field falls to
+// night and the figure is the light. Every colour is moved in OKLab (lightness L, chroma C,
+// hue h) according to the role it plays in its cover:
 //
-//   ground - a pale colour that makes up the field: its lightness is turned over,
-//            L' = lo + span * (1 - L)^gamma, so it becomes a deep, near-black version of its
-//            own hue (lilac to plum, sky to navy). Deep orange reads as brown, so warm grounds
-//            also turn part of the way toward wine: peach becomes plum-wine, not mud.
-//   sink   - a ground that is already dark, or a plane that must stay below the motif:
-//            L' = L * k.
-//   motif  - the figure itself (the whirl's violet and blue arms, the purple figure-eight, the
-//            blue column and stairs, the arcs, the peach bars): its lightness is kept, so it
-//            glows out of the dark ground.
+//   ground - the pale field. Its lightness is turned over, L' = lo + span * (1 - L)^gamma (capped), so
+//            the palest bands end nearest black and the deeper ones keep a low glow.
+//   sink   - a plane that is already dark, or that must stay under the figure: L' = L * k.
+//   motif  - the figure (the whirl, the figure-eight, the column, the bars, the stairs, the
+//            arcs). It keeps its own colour and lightness, times `k` when it has to lift.
 //
-// A cover may first give near-gray colours (chroma under `neutral.maxC`) a role of their own,
-// so gray cubes and white strokes sink while the coloured motif keeps its light. Otherwise it
-// assigns roles either by lightness (colours above `pivot` are ground, below it motif,
-// blended over +-0.06 so ramps stay smooth) or by the id of the gradient a colour sits in.
-// Chroma is lifted a little everywhere, so the deep colours read rich rather than gray.
+// Three rules keep the six covers one family on black, the family of the figures' dusk map
+// (src/sim/seq.js: indigo, violet, lavender, orchid):
+//
+//   1. Night hues. A deep orange is brown and a deep pink is maroon, and both look like mud on
+//      a black page. So field colours on the warm side (pink through peach to cream) are turned
+//      onto the arc from plum to indigo, in the same order: pink becomes plum, peach violet,
+//      cream indigo. Lilac, violet and blue are already night hues and stay.
+//   2. No dead gray. A neutral field colour takes a faint indigo tint.
+//   3. No yellow. A figure colour between apricot and cream is turned toward peach, so the
+//      lightest warm tones glow pink-white and never yellow.
+//
+// Last, a soft vignette is laid over the whole cover, so its edges fall away into the page's
+// black and the figure stands in its own light.
+//
+// A cover assigns roles by lightness (colours above `pivot` are `above`, below it `below`,
+// blended over +-0.06 so ramps stay smooth), or by the id of the gradient a colour sits in
+// (`ids`, with `rest` for everything else). `neutral` gives near-gray colours a role of their own.
 //
 // Node built-ins only, no randomness: the output is byte-identical run to run.
 
@@ -32,16 +40,31 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../public/research');
 
-const GROUND = { lo: 0.1, span: 0.9, gamma: 1.1 };
+const GROUND = { lo: 0.05, span: 1.5, gamma: 1.2, max: 0.38 };
+/** Field chroma is lifted a little so the deep colours read rich, and capped so none turns neon. */
+const FIELD_CHROMA = 1.15, FIELD_CHROMA_MAX = 0.12;
+/** The tint of a neutral field colour: indigo, hue 278 degrees. */
+const TINT = { h: 278, C: 0.032 };
+/** The vignette: clear to `r0` of the half-diagonal, then to `a` black at the corners. */
+const VIGNETTE = { r0: 0.5, a: 0.7 };
 
-/** Per cover: how roles are assigned (see the header), and the chroma lift. */
+const ground = { role: 'ground' }, motif = { role: 'motif' };
+const sink = (k) => ({ role: 'sink', k });
+
+/** Per cover: how roles are assigned (see the header). */
 export const DARK_ART = {
-  'inside-the-trap':      { pivot: 0.78, chroma: 1.2 },
-  'langevin':             { pivot: 0.7, below: { role: 'motif', k: 1.22 }, chroma: 1.2 },
-  'large-deviations':     { neutral: { maxC: 0.03, role: 'sink', k: 0.4 }, pivot: 0.99, chroma: 1.15 },
-  'neural-pde-stability': { pivot: 0.6, below: { role: 'sink', k: 0.5 }, above: { role: 'motif' }, chroma: 1.15 },
-  'online-calibration':   { ids: { ground: { role: 'sink', k: 0.45 }, stair: { role: 'sink', k: 0.36 } }, rest: { role: 'motif', k: 0.92 }, chroma: 1.2 },
-  'agent-reliability':    { neutral: { maxC: 0.02, role: 'ground' }, ids: { bg: { role: 'ground' }, halo: { role: 'ground' } }, rest: { role: 'motif' }, chroma: 1.15 },
+  // Whirl: the peach, pink and lilac arms go to night; the violet and blue chambers keep their light.
+  'inside-the-trap':      { pivot: 0.8, above: ground, below: motif },
+  // Two wells: the bands step up out of black toward the figure-eight, which lifts to a lit violet.
+  'langevin':             { pivot: 0.6, above: ground, below: { role: 'motif', k: 1.5 } },
+  // Cubes: the white field sinks to indigo slate, the blue column stands lit.
+  'large-deviations':     { neutral: { maxC: 0.03, ...sink(0.3) }, pivot: 0.99, above: ground, below: motif },
+  // Bars: the purple sky sinks, the peach bars keep their light.
+  'neural-pde-stability': { pivot: 0.6, above: motif, below: sink(0.55) },
+  // Stairs: wall and steps sink, the blue steps above the line and the line keep their light.
+  'online-calibration':   { ids: { ground: sink(0.42), stair: sink(0.33) }, rest: { role: 'motif', k: 0.94 } },
+  // Arcs: the pink-to-violet field and the halo go to night, the arcs keep their light.
+  'agent-reliability':    { neutral: { maxC: 0.02, role: 'ground' }, ids: { bg: ground, halo: ground }, rest: motif },
 };
 
 // ---- sRGB <-> OKLab (Bjorn Ottosson) ----
@@ -70,35 +93,63 @@ function toRgb([L, a, b]) {
 }
 const inGamut = (rgb) => rgb.every((c) => c >= -1e-4 && c <= 1 + 1e-4);
 const toHex = (rgb) => '#' + rgb.map((c) => Math.round(255 * Math.min(1, Math.max(0, gam(c)))).toString(16).padStart(2, '0')).join('');
-
+const RAD = Math.PI / 180;
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-const lightness = (L, r) =>
-  r.role === 'ground' ? GROUND.lo + GROUND.span * (1 - L) ** GROUND.gamma : r.role === 'sink' ? L * r.k : L * (r.k ?? 1);
 
-/** One colour in the given role (or by the cover's pivot); chroma is lifted, then pulled back into sRGB. */
-export function darkColour(hex, o, role) {
-  const [L, a, b] = toLab(hex);
-  const C = Math.hypot(a, b), h = Math.atan2(b, a);
-  let L2, h2 = h;
-  if (o.neutral && C < o.neutral.maxC) role = o.neutral;
-  if (role) L2 = lightness(L, role);
-  else {
-    const w = smooth(o.pivot - 0.06, o.pivot + 0.06, L);
-    L2 = (1 - w) * lightness(L, o.below ?? { role: 'motif' }) + w * lightness(L, o.above ?? { role: 'ground' });
+/** A hue in degrees, unwrapped so the warm side (pink 340 to cream 110) is one interval, -20 to 110. */
+const warm = (deg) => { const d = deg > 250 ? deg - 360 : deg; return d >= -20 && d <= 110 ? d : null; };
+
+/** One colour in one role, as OKLab [L, a, b] (see the header for the rules). */
+function inRole([L, a, b], r) {
+  let C = Math.hypot(a, b), deg = (Math.atan2(b, a) / RAD + 360) % 360;
+  const w = warm(deg);
+  if (r.role === 'motif') {
+    // Rule 3: apricot to cream (40 to 110 degrees) folds onto peach (35 to 58).
+    if (w !== null && w > 40) deg = 35 + (w - 40) * 0.33;
+    return [Math.min(0.985, L * (r.k ?? 1)), C * Math.cos(deg * RAD), C * Math.sin(deg * RAD)];
   }
-  // Warm hues (orange to yellow, 20-110 degrees) that end up deep turn toward wine (-5 degrees),
-  // and deep colours carry a little less chroma, so the ground stays quiet.
-  const deg = (h * 180) / Math.PI, deep = smooth(0.45, 0.25, L2);
-  if (deg > 20 && deg < 110) h2 = h - deep * 0.7 * (((deg + 5) * Math.PI) / 180);
-  let C2 = C * o.chroma * (1 - 0.25 * deep), rgb = toRgb([L2, C2 * Math.cos(h2), C2 * Math.sin(h2)]);
-  while (!inGamut(rgb) && C2 > 1e-4) { C2 *= 0.97; rgb = toRgb([L2, C2 * Math.cos(h2), C2 * Math.sin(h2)]); }
+  const L2 = r.role === 'ground' ? Math.min(GROUND.max, GROUND.lo + GROUND.span * (1 - L) ** GROUND.gamma) : L * r.k;
+  if (C < 0.025) { deg = TINT.h; C = TINT.C; }           // rule 2
+  else {
+    if (w !== null) deg = 325 - 0.42 * (w + 20);         // rule 1: pink 325 (plum) ... cream 270 (indigo)
+    C = Math.min(FIELD_CHROMA_MAX, C * FIELD_CHROMA);
+  }
+  return [L2, C * Math.cos(deg * RAD), C * Math.sin(deg * RAD)];
+}
+
+/** One colour in the given role, or by the cover's pivot; pulled back into sRGB by giving up chroma. */
+export function darkColour(hex, o, role) {
+  const lab = toLab(hex);
+  let out;
+  if (o.neutral && Math.hypot(lab[1], lab[2]) < o.neutral.maxC) role = o.neutral;
+  if (role) out = inRole(lab, role);
+  else {
+    const w = smooth(o.pivot - 0.06, o.pivot + 0.06, lab[0]);
+    const lo = inRole(lab, o.below), hi = inRole(lab, o.above);
+    out = lo.map((v, i) => (1 - w) * v + w * hi[i]);
+  }
+  let rgb = toRgb(out);
+  while (!inGamut(rgb) && Math.hypot(out[1], out[2]) > 1e-4) { out = [out[0], out[1] * 0.97, out[2] * 0.97]; rgb = toRgb(out); }
   return toHex(rgb);
+}
+
+/** The vignette, drawn last over the cover's own viewBox. */
+function vignette(svg) {
+  const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+  const r = Math.hypot(w, h) / 2;
+  const stops = [0, 0.25, 0.5, 0.75, 1]
+    .map((t) => `<stop offset="${(VIGNETTE.r0 + (1 - VIGNETTE.r0) * t).toFixed(3)}" stop-color="#000000" stop-opacity="${(VIGNETTE.a * t * t).toFixed(3)}"/>`)
+    .join('');
+  return svg.replace(/<\/svg>\s*$/,
+    `<defs><radialGradient id="night" gradientUnits="userSpaceOnUse" cx="${w / 2}" cy="${h / 2}" r="${r.toFixed(1)}">` +
+    `<stop offset="0" stop-color="#000000" stop-opacity="0"/>${stops}</radialGradient></defs>` +
+    `<rect width="${w}" height="${h}" fill="url(#night)"/>\n</svg>\n`);
 }
 
 /** Every 6-digit hex colour in the SVG (fills, strokes, stops), moved; geometry untouched. */
 export function darkSVG(svg, o) {
   const swap = (text, role) => text.replace(/#[0-9a-fA-F]{6}\b/g, (h) => darkColour(h.toLowerCase(), o, role));
-  if (!o.ids) return swap(svg);
+  if (!o.ids) return vignette(swap(svg));
   // Gradients named in `ids` take their role; every other colour takes `rest`.
   const re = /<(linear|radial)Gradient id="([^"]+)"[\s\S]*?<\/\1Gradient>/g;
   let out = '', at = 0;
@@ -107,7 +158,7 @@ export function darkSVG(svg, o) {
     out += swap(m[0], o.ids[m[2]] ?? o.rest);
     at = m.index + m[0].length;
   }
-  return out + swap(svg.slice(at), o.rest);
+  return vignette(out + swap(svg.slice(at), o.rest));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
