@@ -156,8 +156,8 @@ Two layers, neither using cookies on readers:
   (but for a matching `ref`), link addresses, copied text, cookies' contents or
   identifiers of a reader are stored. Rows are deleted after 400 days (checked on about one write in fifty).
   `analytics/visit.js` documents every field; the privacy note at `/privacy`
-  (`src/pages/privacy.astro`, linked from the About page's footer) says the same
-  in plain words. If you change what is stored, change those three together;
+  (`src/pages/privacy.astro`, linked from the About page's footer) summarizes it
+  in a few short lines and links to it; keep it that short. If you change what is stored, change those three together;
   `npm run test:visits` checks that they still agree with the schema.
 
 What is not logged: a request carrying `Sec-GPC: 1` (Global Privacy Control) or

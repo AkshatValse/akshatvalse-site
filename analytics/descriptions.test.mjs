@@ -37,12 +37,15 @@ test('the README section names every stored column too, or its concept', () => {
   }
 });
 
-test('the privacy note says what a row holds, what is never stored, the opt-outs and the retention', () => {
+// The privacy note is a short summary by the owner's choice (2026-12-10): it names
+// each kind of data in a word or two and links to analytics/visit.js for the full
+// list, so this checks the kinds, not every field.
+test('the privacy note names each kind of data, what is never stored, the opt-outs and the retention', () => {
   for (const phrase of [
-    'hour', 'path', 'country', 'network', 'where the reader came from', 'phone or a desktop', 'automated', 'link preview',
-    'how long the page was visible', 'quarters', 'CV', 'IP addresses', 'cookies', 'user-agent', 'query strings',
+    'hour', 'page', 'country', 'network', 'where you came from', 'ref', 'language', 'phone or desktop',
+    'how long the page was visible', 'scrolled', 'figure', 'link to another site', 'copied', 'sections',
+    'IP addresses', 'cookies', 'user-agent', 'query strings',
     'Global Privacy Control', 'Do Not Track', `${RETENTION_DAYS} days`, 'analytics/visit.js',
-    'language', 'ref', 'a-z0-9-', '32', 'link to another site', 'copied', 'section', 'live figure',
   ]) assert.ok(privacy.includes(phrase), `privacy note should say: ${phrase}`);
 });
 
