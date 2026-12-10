@@ -183,7 +183,8 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 
 /* Project index (ProjectIndex.astro): one ruled row per project, its artwork
    in a small frame of the project's colour at the end; with a mouse, a larger
-   copy follows the pointer over the hovered row. */
+   copy, over the project's one-line summary, follows the pointer over the
+   hovered row. */
 .idx { list-style: none; margin: 0; padding: 1em 0 0; border-top: 1px solid rgba(0, 0, 0, 0.5); overflow-x: clip; }
 .idx-row { position: relative; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
 .idx-link {
@@ -211,13 +212,19 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 .idx-link:hover .idx-art, .idx-link:focus-visible .idx-art { transform: translateY(-3px) scale(1.06); }
 @media (hover: hover) and (pointer: fine) {
   .idx:has(.idx-link:hover) .idx-link:not(:hover) .idx-title { color: #666667; }
+  /* The card: the artwork in its frame over the one-line summary, beside the pointer. */
   .idx-preview {
-    display: block; position: absolute; z-index: 5; left: var(--px, 62%); top: var(--py, 50%); width: 13.5em;
-    border-radius: var(--radius); pointer-events: none; opacity: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
-    transform: translate(1.5em, -50%) scale(0.9) rotate(-2deg);
+    display: block; position: absolute; z-index: 5; left: var(--px, 62%); top: var(--py, 50%); width: 15em;
+    border-radius: var(--radius); overflow: hidden; background: var(--ground);
+    pointer-events: none; opacity: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    --dx: 1.5em; transform: translate(var(--dx), -50%) scale(0.92) rotate(-2deg);
     transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.12s linear, top 0.12s linear;
   }
-  .idx-row:hover .idx-preview, .idx-row:focus-within .idx-preview { opacity: 1; transform: translate(1.5em, -50%) scale(1) rotate(0deg); }
+  .idx-row[data-flip] .idx-preview { --dx: calc(-100% - 1.5em); }
+  .idx-preview .idx-art { border-radius: 0; aspect-ratio: 5 / 4; }
+  .idx-preview .idx-art img { left: 50%; top: 9%; width: auto; height: 82%; transform: translateX(-50%); border-radius: 3px; }
+  .idx-note { display: block; padding: 0.85em 1em 1em; font-family: 'Poppins', sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+  .idx-row:hover .idx-preview, .idx-row:focus-within .idx-preview { opacity: 1; transform: translate(var(--dx), -50%) scale(1) rotate(0deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .idx-title, .idx-link .idx-art, .idx-preview { transition: none !important; }
@@ -590,7 +597,7 @@ div.container.blog img { height: auto; }
   .idx-row { border-bottom-color: rgba(255, 255, 255, 0.12); }
   .idx-num, .idx-sub, .idx-badge { color: var(--ink-2); }
   .idx:has(.idx-link:hover) .idx-link:not(:hover) .idx-title { color: var(--ink-2); }
-  .idx-preview { box-shadow: 0 18px 60px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--rule); }
+  .idx-preview { background: var(--panel); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--rule-strong); }
   .figure-caption { color: var(--ink); }
   .legend-ramp { outline-color: var(--rule-strong); }
 
