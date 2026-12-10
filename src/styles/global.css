@@ -269,10 +269,21 @@ a.pill {
 a.pill.white { color: #ffffff; }
 a.pill:hover { opacity: 0.85; }
 
-/* Footer (About only): Clarity's quiet band, a pilot's sign-off and the template credit. */
+/* Footer (About only): a closing line in display type, the ways to reach me,
+   then Clarity's quiet sign-off and the template credit. */
+footer.statement { padding: 9vh 0 5vh; }
+footer .statement-line { padding: 0 0 0.25em; font-family: 'Poppins', sans-serif; font-weight: 600; font-style: normal;
+  font-size: clamp(2.6rem, 8vw, 6.5rem); line-height: 1; letter-spacing: -0.045em; margin-left: -0.04em; }
+footer .statement-line a, footer .statement-line a span { font-size: inherit; line-height: inherit; }
+footer .statement-line a { text-decoration-thickness: 0.05em; text-underline-offset: 0.12em; }
+footer .statement-line a:hover, footer .statement-line a:focus-visible { text-underline-offset: 0.2em; }
+footer .statement-status { font-style: normal; font-size: 1.05em; padding-bottom: 1.4em; }
+footer .statement-links { list-style: none; margin: 0; padding: 0 0 4vh; display: flex; flex-wrap: wrap; gap: 0.6em 2.2em; }
+footer .statement-links a { font-family: 'Poppins', sans-serif; font-size: 1.05em; font-weight: 500; }
+footer .statement-foot { border-top: 1px solid rgba(0, 0, 0, 0.12); padding-top: 2.5vh; }
 footer .signoff { font-style: normal; }
 footer .credit { color: #666667; }
-footer p + p { padding-top: 0.4em; }
+footer .statement-foot p + p { padding-top: 0.4em; }
 
 /* 404 */
 .not-found { display: grid; justify-items: center; text-align: center; padding: 12vh 0; }
@@ -489,7 +500,8 @@ div.container.blog img { height: auto; }
   a:focus-visible, button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
-  footer { background-color: var(--panel); }
+  footer { background-color: var(--ground); border-top: 1px solid var(--rule); }
+  footer .statement-foot { border-top-color: var(--rule); }
   footer .credit { color: var(--ink-2); }
 
   /* Clarity containers, buttons, controls */

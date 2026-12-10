@@ -36,7 +36,7 @@ interface Props {
   noindex?: boolean;
   /** The first content is a dark title band: draw the nav in white over it (laptop widths). */
   navOnDark?: boolean;
-  /** Show the footer (the sign-off and the Clarity credit). The owner wants it on one page only: About. */
+  /** Show the footer ("Get in touch", the links, the sign-off and the Clarity credit). The owner wants it on one page only: About. */
   footer?: boolean;
   /** schema.org type of this page (default ProfilePage on /, WebPage elsewhere). */
   pageType?: string;
@@ -214,19 +214,28 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
     </main>
 
     {footer && (
-      <footer>
+      <footer class="statement">
         <div class="container">
-          <p class="signoff"><i class="fa-solid fa-plane-departure" aria-hidden="true"></i>&nbsp; Blue skies, Akshat</p>
-          <p class="credit">
-            Source and checks: <a href="https://github.com/AkshatValse/akshatvalse-site">github.com/AkshatValse/akshatvalse-site</a>.
-          </p>
-          <p class="credit">
-            <a href="/privacy">What this site logs</a>
-          </p>
-          <p class="credit">
-            This site is built on the <a href="https://shikun.io/projects/clarity">Clarity template</a> by
-            <a href="https://shikun.io/">Shikun Liu</a>.
-          </p>
+          <h2 class="statement-line"><a href={`mailto:${PROFILE.email}`}>Get in touch<span aria-hidden="true">&nbsp;&rarr;</span></a></h2>
+          <p class="statement-status">{PROFILE.status}.</p>
+          <ul class="statement-links">
+            <li><a href={`mailto:${PROFILE.email}`}>{PROFILE.email}</a></li>
+            <li><a href={PROFILE.github} rel="me">GitHub</a></li>
+            <li><a href={PROFILE.linkedin} rel="me">LinkedIn</a></li>
+          </ul>
+          <div class="statement-foot">
+            <p class="signoff"><i class="fa-solid fa-plane-departure" aria-hidden="true"></i>&nbsp; Blue skies, Akshat</p>
+            <p class="credit">
+              Source and checks: <a href="https://github.com/AkshatValse/akshatvalse-site">github.com/AkshatValse/akshatvalse-site</a>.
+            </p>
+            <p class="credit">
+              <a href="/privacy">What this site logs</a>
+            </p>
+            <p class="credit">
+              This site is built on the <a href="https://shikun.io/projects/clarity">Clarity template</a> by
+              <a href="https://shikun.io/">Shikun Liu</a>.
+            </p>
+          </div>
         </div>
       </footer>
     )}
