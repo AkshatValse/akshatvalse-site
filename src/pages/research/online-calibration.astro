@@ -13,7 +13,6 @@ import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import Container from '../../components/clarity/Container.astro';
 import Icon from '../../components/clarity/Icon.astro';
 import Tex from '../../components/Tex.astro';
-import KeyNumbers from '../../components/KeyNumbers.astro';
 import CalibEarlyMiss from '../../components/widgets/CalibEarlyMiss.astro';
 
 const OVERVIEW = 'https://github.com/AkshatValse/neural-forecasting-research-overview';
@@ -304,17 +303,6 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
       Toy values, not project results; every row was also reproduced in R. Set the widget to any row
       to compare.
     </p>
-  </Container>
-
-  <Container>
-    <KeyNumbers
-      note="Exact values for the χ²₁ toy at α = 0.1, from Table 1. Toy values, not project results."
-      items={[
-        { value: '0.679308', label: 'probability of a miss at H = 12 once the increments double; 0.100000 while calm' },
-        { value: '0.929895', label: 'probability that a miss is already certain before the horizon ends, at H = 288 while calm' },
-        { value: '126.9232', label: 'expected steps left to the horizon when a miss becomes certain, at H = 288 after the increments double' },
-      ]}
-    />
   </Container>
 
   <!-- ========================================================= Experiments -->

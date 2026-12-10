@@ -20,7 +20,6 @@ import NoteRow from '../../components/clarity/NoteRow.astro';
 import Slides from '../../components/clarity/Slides.astro';
 import CodeBlock from '../../components/clarity/CodeBlock.astro';
 import Tex from '../../components/Tex.astro';
-import KeyNumbers from '../../components/KeyNumbers.astro';
 import RareEventFigure from '../../components/RareEventFigure.astro';
 import LdPowerOfChoices from '../../components/widgets/LdPowerOfChoices.astro';
 
@@ -354,17 +353,6 @@ npm run verify                      # all of the site's verification scripts`;
     </div>
     <p class="text">From the site's repository:</p>
     <CodeBlock code={CHECK} lang="bash" />
-  </Container>
-
-  <Container>
-    <KeyNumbers
-      note="The check of Figure 4, a textbook target with a known answer. Not project results."
-      items={[
-        { value: '13', label: 'thresholds, a = 1 to 7, at which Figure 4’s estimator is checked against the exact Gaussian tail' },
-        { value: '4,000,000', label: 'importance-sampling samples per threshold in the check' },
-        { value: '2.04', label: 'largest |z| against the exact value at any threshold; the check requires |z| ≤ 4' },
-      ]}
-    />
   </Container>
 
   <!-- 3. Approach -->

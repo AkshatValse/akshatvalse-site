@@ -31,7 +31,6 @@ import NoteRow from '../../components/clarity/NoteRow.astro';
 import Slides from '../../components/clarity/Slides.astro';
 import CodeBlock from '../../components/clarity/CodeBlock.astro';
 import Tex from '../../components/Tex.astro';
-import KeyNumbers from '../../components/KeyNumbers.astro';
 import AgentRestartWidget from '../../components/widgets/AgentRestartWidget.astro';
 import AgentRareCount from '../../components/widgets/AgentRareCount.astro';
 import ruleSvg from '../../../public/research/agent-reliability/restart-rule.svg?raw';
@@ -588,18 +587,6 @@ const ROWS = [
       evaluated as <Tex src={String.raw`-\mathrm{expm1}(\ln(0.05)/N)`} />. At the defaults,
       <Tex src="p = 0.001" /> and <Tex src="N = 1000" />, the exact chance of seeing nothing is 0.3677.
     </p>
-  </Container>
-
-  <Container>
-    <KeyNumbers
-      note="Classical baselines, in multiples of the median run time. Not project results."
-      items={[
-        { value: '1.85', label: 'expected time at the best cutoff τ* = 1.56, against 3.08 never restarting (lognormal, σ = 1.5, relaunch cost 0.5)' },
-        { value: '1.72', label: 'expected time on the two-mode law with free relaunches, killing runs still going at about 1.8 fast medians; 5.46 without' },
-        { value: '0.3677', label: 'exact chance of seeing no failure in 1000 runs when the failure probability is 0.001' },
-        { value: '68', unit: 'of 69', label: 'registered checks of this page’s classical arithmetic that passed; one failed' },
-      ]}
-    />
   </Container>
 
   <!-- Status -->
