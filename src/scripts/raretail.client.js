@@ -10,6 +10,7 @@
 import { RareTailSim, normalTail, THRESHOLDS } from '../sim/raretail.js';
 import { seqColor } from '../sim/seq.js';
 import { seqDark, onScheme } from './scheme.js';
+import { retirePoster } from './wake.js';
 import { note } from './note.js';
 
 const A_MIN = 1, A_MAX = 7;
@@ -214,7 +215,7 @@ export function mountRareTail(root) {
     if (!started) {
       started = true;
       note('sim:raretail-start');
-      if (poster) poster.style.display = 'none';
+      retirePoster(root, poster);
       canvas.hidden = false;
     }
     running = true;

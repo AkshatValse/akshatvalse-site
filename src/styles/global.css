@@ -41,6 +41,8 @@
   --rule: #ececec;
   --rule-strong: #c6c6c6;
   --band: #e0e4e6;
+  /* Clarity's slide-dot pink (#e2a3a3, the dark scheme's accent), deepened to hold on white. */
+  --accent: #c4686e;
 
   /* Pinned stops of the colormap, for legends only. */
   --seq-lo: #0f2540;
@@ -719,3 +721,26 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, footer a:focus-
   @media screen and (max-width: 769px) { .site-nav::before { display: block; position: absolute; } }
 }
 @media print { body::before { display: none; } }
+
+/* ==========================================================================
+   9. More motion (Dec. 2026): figures that wake, equations that draw in,
+      the reading rail, the copy check, the scheme veil
+
+   src/scripts/motion.js arms what starts below the screen (data-rv) and marks
+   it in (data-rv="in") on first view. Without the script nothing is armed, so
+   the page is complete; every hidden state below sits inside
+   prefers-reduced-motion: no-preference, and print shows everything.
+   ========================================================================== */
+
+/* 9.1 Figures wake. A live figure's canvas is un-hidden by its script when it
+   scrolls into view (and the loop pauses when it leaves); it fades in over the
+   poster, which fades out under it (src/scripts/wake.js). */
+@media (prefers-reduced-motion: no-preference) {
+  .figure-frame > canvas, .hero > canvas, .trap-hero canvas { animation: fig-wake 0.6s ease both; }
+  [data-poster] { transition: opacity 0.6s ease; }
+  [data-poster][data-retiring] { opacity: 0; }
+  .widget-plot[data-rv] { opacity: 0; }
+  .widget-plot[data-rv='in'] { opacity: 1; transition: opacity 0.7s ease; }
+}
+@keyframes fig-wake { from { opacity: 0; } }
+@media print { [data-rv], [data-rv] * { opacity: 1 !important; transform: none !important; } }

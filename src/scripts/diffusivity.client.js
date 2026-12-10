@@ -18,6 +18,7 @@
 import { DiffusivitySim, D_EFF_EXACT } from '../sim/diffusivity.js';
 import { note } from './note.js';
 import { onScheme } from './scheme.js';
+import { retirePoster } from './wake.js';
 
 const GROUPS = 4;
 const REPLICAS = 1024;
@@ -253,7 +254,7 @@ export function mountDiffusivity(root) {
     if (!started) {
       started = true;
       note('sim:diffusivity-start');
-      if (poster) poster.style.display = 'none';
+      retirePoster(root, poster);
       canvas.hidden = false;
     }
     running = true;

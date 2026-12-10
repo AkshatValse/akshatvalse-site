@@ -402,8 +402,10 @@ const ids = {
 
     function render(): void { draw(); readings(); }
 
+    // The rollout advances only while the widget is on screen; it picks up where it left off.
+    let onScreen = true;
     function frame(): void {
-      if (playing) {
+      if (playing && onScreen) {
         const k = Math.min(Math.max(1, Math.round(total / 300)), total - sim.n);
         sim.advance(k);
         if (sim.n >= total || !sim.finite) setPlaying(false);
@@ -426,6 +428,9 @@ const ids = {
     reset();
     requestAnimationFrame(frame);
 
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => { onScreen = entries.some((e) => e.isIntersecting); }).observe(root);
+    }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!reduce && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver((entries) => {

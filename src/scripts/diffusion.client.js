@@ -13,6 +13,7 @@ import { BOX, energy, energyGrad, WEIGHTS } from '../sim/mixture.js';
 import { contourFieldRGBA, rampTable } from '../sim/render.js';
 import { seqColor } from '../sim/seq.js';
 import { seqDark, onScheme } from './scheme.js';
+import { retirePoster } from './wake.js';
 import { note } from './note.js';
 
 /** Reverse steps per wall-clock second. A full pass takes about 7 s. */
@@ -229,7 +230,7 @@ export function mountDiffusion(root) {
     if (!started) {
       started = true;
       note('sim:diffusion-start');
-      if (poster) poster.style.display = 'none';
+      retirePoster(root, poster);
     }
     running = true;
     last = performance.now();

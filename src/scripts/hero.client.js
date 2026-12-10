@@ -16,6 +16,7 @@ import { HeroSim, HERO_DEFAULTS, tilesForAspect } from '../sim/hero.js';
 import { contourRGBA, rampTable, rampIndex } from '../sim/render.js';
 import { note } from './note.js';
 import { seqDark, onScheme } from './scheme.js';
+import { retirePoster } from './wake.js';
 
 /** Simulated time per wall-clock second. Sets how fast hopping reads. */
 const SIM_SPEED = 0.8;
@@ -146,7 +147,7 @@ export function mountHero(root) {
     // The poster stays up until the contour layer is complete, so the reader
     // never sees a half-drawn field.
     paintContours(() => {
-      if (poster) poster.style.display = 'none';
+      retirePoster(root, poster);
       built = true;
       sync();
     });
