@@ -25,11 +25,11 @@ import { PROJECTS } from '../data/projects';
         </div>
         <span class="idx-badge">{p.badge}</span>
         <span class="idx-art" data-theme={p.theme} style={p.frame}>
-          <img style={`view-transition-name: art-${p.slug}`} src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" />
+          <picture><source srcset={p.artDark} media="(prefers-color-scheme: dark)" /><img style={`view-transition-name: art-${p.slug}`} src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" /></picture>
         </span>
       </a>
       <span class="idx-preview idx-art" data-theme={p.theme} style={p.frame} aria-hidden="true">
-        <img src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" />
+        <picture><source srcset={p.artDark} media="(prefers-color-scheme: dark)" /><img src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" /></picture>
       </span>
     </li>
   ))}

@@ -295,6 +295,8 @@ footer .statement-foot p + p { padding-top: 0.4em; }
    ========================================================================== */
 
 div.container.blog#first-content div.blog-title .blog-cover .cover-tile { border-radius: var(--radius); }
+/* A cover's <picture> (light and dark artwork) lays out as if its <img> stood alone. */
+.blog-cover > picture, .idx-art > picture { display: contents; }
 .blog-cover .cover-tile { position: relative; z-index: 2; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: var(--panel); }
 .blog-cover .cover-wrap { position: relative; width: 100%; }
 .blog-cover .cover-tile + .cover-glow { position: absolute; z-index: 1; inset: 4%; filter: blur(24px); opacity: 0.45; background: var(--sim-contour); border-radius: var(--radius); }
@@ -597,7 +599,7 @@ div.container.blog img { height: auto; }
      colour, so the projects stay told apart. Inline styles carry the light
      colours, hence !important here. */
   div.container.blog#first-content, div.container.blog#first-content[data-theme] { background: #000 !important; }
-  div.container.blog#first-content .blog-cover img.background { opacity: 0.22; }
+  div.container.blog#first-content .blog-cover img.background { opacity: 0.3; }
   .idx-art[data-theme='kaleido'] {
     background:
       radial-gradient(90% 90% at 20% 10%, rgba(225, 196, 244, 0.20), transparent 65%),
@@ -605,9 +607,8 @@ div.container.blog img { height: auto; }
       #0a0c10 !important;
   }
   .idx-art[data-theme='vsl'] { background: #1e2023 !important; }
-  /* The pastel artwork would glare on black: a little darker and a little
-     less saturated, contrast kept so it does not go muddy. Dark scheme only. */
-  .blog-cover img.foreground, .idx-art img { filter: brightness(0.84) saturate(0.8) contrast(1.04); }
+  /* The artwork itself has a dark version, made for black rather than dimmed
+     (scripts/cover-art-dark.mjs; <picture> picks it), so no filter here. */
   div.container.blog#first-content[data-theme] div.blog-title:not(.white) *,
   div.container.blog#first-content[data-theme] div.blog-title:not(.white) .blog-intro .info p { color: var(--ink); }
   div.container.blog#first-content[data-theme] div.blog-title:not(.white) .button {

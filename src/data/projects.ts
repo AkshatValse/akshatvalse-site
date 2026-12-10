@@ -34,7 +34,8 @@ interface ProjectData {
   artAlt: string;
 }
 
-export type Project = ProjectData & Theme;
+/** artDark: the same artwork made for the dark scheme (scripts/cover-art-dark.mjs), next to the light file. */
+export type Project = ProjectData & Theme & { artDark: string };
 
 const DATA: ProjectData[] = [
   {
@@ -141,7 +142,7 @@ const DATA: ProjectData[] = [
   },
 ];
 
-export const PROJECTS: Project[] = DATA.map((p) => ({ ...p, ...THEMES[p.theme] }));
+export const PROJECTS: Project[] = DATA.map((p) => ({ ...p, ...THEMES[p.theme], artDark: p.art.replace(/\.svg$/, '-dark.svg') }));
 
 export const bySlug = (slug: string) => {
   const p = PROJECTS.find((x) => x.slug === slug);
