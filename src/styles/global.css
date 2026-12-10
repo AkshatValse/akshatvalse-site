@@ -152,6 +152,16 @@ div.container.blog#first-content { padding-top: calc(6em + 13vh); padding-bottom
 @media screen and (min-width: 992px) { .section-title h2 { font-size: 17px; } }
 .container.listing { padding-bottom: 4vh; }
 
+/* A project page's section heading as an <h2> (the page keeps one <h1>, its
+   title) that looks exactly like Clarity's section <h1>: main_free.css's h1
+   sizes and padding at each of its breakpoints. navbar.js treats it as a
+   section. */
+h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
+@media screen and (min-width: 769px) { h2.section-heading { padding: 2vh 0; } }
+@media screen and (min-width: 992px) { h2.section-heading { padding: 1vh 0; } }
+@media screen and (min-width: 1200px) { h2.section-heading { font-size: 26px; } }
+@media screen and (min-width: 1600px) { h2.section-heading { font-size: 30px; padding: 1.75vh 0; } }
+
 /* Project grid: tall covers on a signature colour, title and subtitle below. */
 .project-grid { display: grid; grid-template-columns: 1fr; column-gap: 2.5vw; row-gap: 1em; padding-top: 1em; }
 @media screen and (min-width: 600px) { .project-grid { grid-template-columns: 1fr 1fr; column-gap: 4vw; } }

@@ -246,8 +246,13 @@ document.addEventListener('DOMContentLoaded', function() {
     `;
     document.body.appendChild(nav);
 
-    // Get all h1 and h2 elements within container blog main and populate the navbar
-    const h1Elements = Array.from(document.querySelectorAll('.container.blog.main h1'));
+    // Get all h1 and h2 elements within container blog main and populate the navbar.
+    // A section heading may also be an h2.section-heading (a page with one h1);
+    // isSection() treats it like an h1, and other h2s as sub-sections.
+    const SECTION = 'h1, h2.section-heading';
+    const isSection = (el) => el.matches(SECTION);
+    const isSub = (el) => el.tagName === 'H2' && !isSection(el);
+    const h1Elements = Array.from(document.querySelectorAll('.container.blog.main :is(h1, h2.section-heading)'));
     const navList = nav.querySelector('.nav-list');
     
     function resetNavbarState() {
@@ -270,8 +275,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Find all h2 elements until the next h1
         let nextElement = h1.nextElementSibling;
-        while (nextElement && nextElement.tagName !== 'H1') {
-            if (nextElement.tagName === 'H2') {
+        while (nextElement && !isSection(nextElement)) {
+            if (isSub(nextElement)) {
                 const h2Element = nextElement; // Store reference for closure
                 const h2Item = document.createElement('li');
                 h2Item.className = 'nav-item h2';
@@ -335,17 +340,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Find active H2 within this H1 section
                 let nextElement = h1.nextElementSibling;
                 while (nextElement && (nextH1 === null || nextElement !== nextH1)) {
-                    if (nextElement.tagName === 'H2') {
+                    if (isSub(nextElement)) {
                         const h2Pos = nextElement.offsetTop;
                         let nextH2Pos;
                         
                         // Find the next position to compare against
                         let tempNext = nextElement.nextElementSibling;
-                        while (tempNext && tempNext.tagName !== 'H2' && tempNext !== nextH1) {
+                        while (tempNext && !isSub(tempNext) && tempNext !== nextH1) {
                             tempNext = tempNext.nextElementSibling;
                         }
                         
-                        if (tempNext && tempNext.tagName === 'H2') {
+                        if (tempNext && isSub(tempNext)) {
                             nextH2Pos = tempNext.offsetTop;
                         } else if (nextH1) {
                             nextH2Pos = nextH1.offsetTop;

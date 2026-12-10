@@ -4,8 +4,9 @@
  *   width: main · large · extra-large · extra-extra-large · max
  *   tone:  gray (figures, diagrams) · gray-linear (galleries)
  *   first: the first container after the title page (extra top margin)
- * Section headings inside `main` containers are <h1>, sub-sections <h2>:
- * Clarity's navbar.js builds the table of contents from exactly those.
+ * Section headings inside `main` containers are <h1> (or, on a page with a
+ * single <h1>, <h2 class="section-heading">), sub-sections <h2>: Clarity's
+ * navbar.js builds the table of contents from exactly those.
  */
 interface Props {
   width?: 'main' | 'large' | 'extra-large' | 'extra-extra-large' | 'max';

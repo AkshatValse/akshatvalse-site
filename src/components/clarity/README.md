@@ -146,7 +146,11 @@ container holding the figure and its `<p class="caption">`; then text again.
 
 - Section heading: `<h1>` inside a `main` container. Sub-section: `<h2>`.
   navbar.js builds the table of contents from exactly these, so every section
-  of a project page starts with an `<h1>` in a `main` container.
+  of a project page starts with an `<h1>` in a `main` container. A page that
+  keeps a single `<h1>` (its title) uses `<h2 class="section-heading" id="...">`
+  instead, which looks the same (global.css) and which navbar.js also treats as
+  a section; `/research/inside-the-trap` does, and its ids are the section
+  labels of the read beacon (analytics/events.js).
 - Paragraph: `<p class="text">`. Lists: `<ul><li><p class="text">…</p></li></ul>`.
 - Caption: `<p class="caption">`, starting `<b>Figure N.</b>`. Variants
   `caption inline`, `caption inline center` (short captions in gray-linear bands).

@@ -209,7 +209,7 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Introduction -->
   <Container first>
-    <h1>Introduction</h1>
+    <h2 class="section-heading" id="introduction">Introduction</h2>
     <p class="text">
       An LLM agent that calls tools sends sessions of many turns to its serving engine: each prompt is the
       previous context plus the output of the tool just run. Serving engines such as SGLang and vLLM
@@ -332,7 +332,7 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Model F -->
   <Container>
-    <h1>Model F: A Renewal Law for the Trapped State</h1>
+    <h2 class="section-heading" id="model-f">Model F: A Renewal Law for the Trapped State</h2>
     <p class="text">
       To say what the trapped state is, we idealize it. We first give the intuition for why a trap
       holds, then the model and what it implies.
@@ -660,7 +660,7 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Experiments -->
   <Container>
-    <h1>Experiments</h1>
+    <h2 class="section-heading" id="experiments">Experiments</h2>
     <p class="text">
       The registered tests on real engines come first, then the theory against every stuck run, a
       blind test, and the two ways out.
@@ -1039,7 +1039,7 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Visualisation -->
   <Container>
-    <h1>Visualizing the Trap and the Rescue</h1>
+    <h2 class="section-heading" id="visualizing">Visualizing the Trap and the Rescue</h2>
     <p class="text">
       To see a trap form and a session cap rescue it, we run the paper's simulator on two copies of the
       same engine, side by side.
@@ -1083,7 +1083,7 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Conclusions -->
   <Container>
-    <h1>Conclusions and Limitations</h1>
+    <h2 class="section-heading" id="conclusions">Conclusions and Limitations</h2>
     <p class="text">
       A burst of agent sessions can leave a prefix-cached LLM serving engine missing every turn, at a
       load it served before. In registered tests on two engines,
@@ -1128,7 +1128,7 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Reproduce -->
   <Container>
-    <h1>Code, Data and Registrations</h1>
+    <h2 class="section-heading" id="code">Code, Data and Registrations</h2>
     <p class="text">
       <a href={REPO}>Our public repository</a> holds the code, the data and the registrations behind the
       paper. Tag <a href={`${REPO}/tree/trap-arxiv-v1`}><code>trap-arxiv-v1</code></a>
@@ -1170,13 +1170,13 @@ const TWIN_TRAP = twin('trap');
 
   <!-- Abstract -->
   <Container>
-    <h1>Abstract</h1>
+    <h2 class="section-heading" id="abstract">Abstract</h2>
     <p class="text">{ABSTRACT}</p>
   </Container>
 
   <!-- Citation -->
   <Container id="cite">
-    <h1>Citation</h1>
+    <h2 class="section-heading" id="citation">Citation</h2>
     <p class="text">
       To cite the preprint:
     </p>
