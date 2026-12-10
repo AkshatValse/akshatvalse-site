@@ -11,6 +11,10 @@
  * The run is deterministic (see src/sim/trap.js), so the build-time poster
  * underneath is this very run, finished. While the replay sweeps across, the
  * poster is dimmed and acts as a ghost of where it is going.
+ *
+ * Story mode (TrapStory.astro): on a wide screen with motion allowed, the
+ * section is pinned and the reader's scroll is the clock instead. The scene
+ * only ever runs forward; scrolling back redraws the bins already computed.
  */
 
 import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL, GATES } from '../sim/trap.js';
@@ -55,6 +59,13 @@ export function mountTrap(root) {
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (reduced.matches) return;
+
+  const story = root.closest('[data-story]');
+  const knots = story ? story.dataset.knots.split(',').map(Number) : [];
+  const beats = story ? [...story.querySelectorAll('[data-beat]')] : [];
+  const wide = matchMedia('(min-width: 60em) and (min-height: 36em)');
+  const P = [0, 0.3, 0.55, 1];    // scroll progress at which each beat starts, and the end
+  let storyOn = false, shown = -1, scrollRaf = 0;
 
   const plan = displayPlan();
   let scene = null, drawn = [0, 0], dpr = 1, size = [];
@@ -119,15 +130,14 @@ export function mountTrap(root) {
     }
   }
 
-  function updateMarkers() {
-    for (const m of markers) m.toggleAttribute('data-past', scene.t >= Number(m.dataset.at));
+  function updateMarkers(t = scene.t) {
+    for (const m of markers) m.toggleAttribute('data-past', t >= Number(m.dataset.at));
   }
 
-  function updateReadout() {
-    if (readT) readT.textContent = fmtInt(scene.t);
+  function updateReadout(t = scene.t, nb = scene.bins[0].length) {
+    if (readT) readT.textContent = fmtInt(t);
     for (let j = 0; j < 2; j++) {
-      const bins = scene.bins[j];
-      const b = bins[bins.length - 1];
+      const b = scene.bins[j][nb - 1];
       if (!b) continue;
       const hf = hitFraction(b);
       if (readHit[j]) readHit[j].textContent = hf === null ? '–' : hf.toFixed(2);
@@ -166,12 +176,62 @@ export function mountTrap(root) {
       updateMarkers();
       if (now - lastRead > 250 || scene.done) { updateReadout(); lastRead = now; }
       // How far the reader watched, for the read beacon (each sent once).
-      if (scene.t >= PROTOCOL.tB) tell('sim:trap-burst');
-      if (scene.t >= GATES.rescue.tOn) tell('sim:trap-cap');
-      if (scene.done) tell('sim:trap-end');
+      milestones(scene.t);
     } catch (err) {
       console.error('[trap] simulation stopped:', err);
       dispose();
+    }
+  }
+
+  function milestones(t) {
+    if (t >= PROTOCOL.tB) tell('sim:trap-burst');
+    if (t >= GATES.rescue.tOn) tell('sim:trap-cap');
+    if (t >= H) tell('sim:trap-end');
+  }
+
+  /** Story mode: draw the run up to the clock that the scroll position gives. */
+  function scrub() {
+    scrollRaf = 0;
+    if (!storyOn || disposed || !started) return;
+    try {
+      const r = story.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+      const k = p < P[1] ? 0 : p < P[2] ? 1 : 2;
+      beats.forEach((b, i) => b.toggleAttribute('data-on', i === k));
+      const t = knots[k] + ((p - P[k]) / (P[k + 1] - P[k])) * (knots[k + 1] - knots[k]);
+      const nb = Math.min(nBins, Math.floor(t / BIN));
+      if (nb === shown) return;
+      shown = nb;
+      scene.advanceTo(nb * BIN);
+      if (nb < drawn[0]) { drawn = [nb, nb]; redraw(); }
+      else for (let j = 0; j < 2; j++) while (drawn[j] < nb) drawBin(j, drawn[j]++);
+      updateMarkers(nb * BIN);
+      updateReadout(nb * BIN, nb);
+      milestones(nb * BIN);
+    } catch (err) {
+      console.error('[trap] simulation stopped:', err);
+      dispose();
+    }
+  }
+  const onScroll = () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(scrub); };
+
+  /** Enter or leave story mode as the window crosses the wide-screen query. */
+  function setStory() {
+    const on = !!story && knots.length === 4 && wide.matches && !reduced.matches && !disposed;
+    if (on === storyOn) return;
+    storyOn = on;
+    stop();
+    story.toggleAttribute('data-story-on', on);
+    if (on) {
+      if (!started) start(); else { layout(); reset(); }
+      shown = -1;
+      addEventListener('scroll', onScroll, { passive: true });
+      scrub();
+    } else {
+      removeEventListener('scroll', onScroll);
+      for (const b of beats) b.removeAttribute('data-on');
+      if (started && !disposed) { layout(); reset(); }
+      sync();
     }
   }
 
@@ -186,6 +246,7 @@ export function mountTrap(root) {
       root.setAttribute('data-live', '');
       tell('sim:trap-start');
     }
+    if (storyOn) return;
     running = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);
@@ -198,7 +259,7 @@ export function mountTrap(root) {
   }
 
   function sync() {
-    if (visible && !document.hidden && !reduced.matches && !disposed) start(); else stop();
+    if (!storyOn && visible && !document.hidden && !reduced.matches && !disposed) start(); else stop();
   }
 
   const io = new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; sync(); }, { rootMargin: '96px' });
@@ -214,9 +275,10 @@ export function mountTrap(root) {
   ro.observe(root);
   for (const p of plots) ro.observe(p);
   onScheme(() => { if (started && !disposed) { readPalette(); redraw(); } });
+  if (story) { wide.addEventListener('change', setStory); setStory(); }
 
   // Reduced motion switched on mid-visit: stop, and leave the finished poster.
-  reduced.addEventListener('change', () => { if (reduced.matches) dispose(); });
+  reduced.addEventListener('change', () => { if (reduced.matches) { dispose(); setStory(); } });
 }
 
 for (const el of document.querySelectorAll('[data-sim="trap"]')) {

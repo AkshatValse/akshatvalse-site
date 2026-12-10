@@ -18,7 +18,7 @@ import Selector from '../../components/clarity/Selector.astro';
 import NoteRow from '../../components/clarity/NoteRow.astro';
 import CodeBlock from '../../components/clarity/CodeBlock.astro';
 import Tex from '../../components/Tex.astro';
-import TrapFigure from '../../components/TrapFigure.astro';
+import TrapStory from '../../components/TrapStory.astro';
 import TrapPerronCalculator from '../../components/widgets/TrapPerronCalculator.astro';
 import { trapFacts } from '../../sim/trap-facts.js';
 import { COST, costs, trapLimits } from '../../sim/modelf.js';
@@ -1047,14 +1047,7 @@ const TWIN_TRAP = twin('trap');
   </Container>
 
   <Container width="extra-extra-large" tone="gray" id="live">
-    <div class="figbar">
-      <span><span class="label">Live.</span> The paper's simulator (SGLang, A100, 300k-token KV pool), running in your browser from a fixed seed.</span>
-      <span class="keys">
-        <span>Color: cache hit fraction <span class="legend-ramp trap"></span></span>
-        <span>Height: sessions, √ scale</span>
-      </span>
-    </div>
-    <TrapFigure />
+    <TrapStory />
     <p class="caption">
       <b>Figure 11.</b> Both engines get the same agent traffic: {fmt(f.baseSessions)} sessions at
       {f.mult}× the measured all-miss rate, plus a burst of {f.burstN} at {fmt(f.tB)} s. The top engine
