@@ -1,0 +1,104 @@
+---
+/**
+ * Four facts about Fig. 1, each from the seeded runs (trap-facts.js), never
+ * typed in: the further seeds stuck at zero hits, the sessions backed up in
+ * the trap, the cap that ends it, and a sparkline of the uncapped engine's
+ * follow-up hit fraction over the run.
+ *
+ * The markup carries the final values. When the strip is still below the
+ * screen as the page loads and motion is allowed, the script arms it: the
+ * counters count up and the line draws once as it scrolls into view.
+ */
+import { trapFacts } from '../sim/trap-facts.js';
+import { hitFraction } from '../sim/trap.js';
+
+const f = trapFacts();
+const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
+
+// The no-cap lane's hit fraction per bin (a bin without follow-ups keeps the last value), averaged in threes.
+let last = 1;
+const hf = f.bins[0].map((b: { n: number; fu: number; hit: number }) => { const h = hitFraction(b); if (h !== null) last = h; return last; });
+const pts: number[] = [];
+for (let i = 0; i < hf.length; i += 3) { const s = hf.slice(i, i + 3); pts.push(s.reduce((a: number, v: number) => a + v, 0) / s.length); }
+const W = 120, Hh = 28, pad = 2;
+const x = (i: number) => (pad + (i / (pts.length - 1)) * (W - 2 * pad)).toFixed(1);
+const y = (v: number) => (pad + (1 - v) * (Hh - 2 * pad)).toFixed(1);
+const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
+const xBurst = (pad + (f.tB / f.H) * (W - 2 * pad)).toFixed(1);
+const end = hf[hf.length - 1];
+---
+
+<dl class="trap-numbers" data-numbers>
+  <div>
+    <dt><b data-count={f.further.stuck}>{fmt(f.further.stuck)}</b> of {fmt(f.further.seeds)}</dt>
+    <dd>further seeds in which the burst, with no cap, leaves the engine stuck at zero hits</dd>
+  </div>
+  <div>
+    <dt><b data-count={Math.round(f.trapped.sessions)}>{fmt(f.trapped.sessions)}</b></dt>
+    <dd>sessions backed up, on average, in the trapped engine over the last {fmt(f.window[1] - f.window[0])} s</dd>
+  </div>
+  <div>
+    <dt><b data-count={f.cap}>{f.cap}</b></dt>
+    <dd>sessions: the cap that brings the hits back, by {fmt(f.hitsBack)} s</dd>
+  </div>
+  <div>
+    <dt class="spark-dt">
+      <svg class="spark" viewBox={`0 0 ${W} ${Hh}`} aria-hidden="true" focusable="false">
+        <line class="spark-burst" x1={xBurst} x2={xBurst} y1="0" y2={Hh} />
+        <path class="spark-line" d={line} pathLength="1" />
+        <circle cx={x(pts.length - 1)} cy={y(end)} r="2" />
+      </svg>
+      <span class="visually-hidden">Follow-up hit fraction of the engine with no cap: {hf[0].toFixed(2)} at the start, {end.toFixed(2)} at the end.</span>
+    </dt>
+    <dd>hit fraction of the engine with no cap: after the burst at {fmt(f.tB)} s (dashed) it falls to {end.toFixed(2)} and stays there to the end</dd>
+  </div>
+</dl>
+
+<script>
+  // Count up and draw once, on first view; only if the strip starts off screen.
+  const box = document.querySelector<HTMLElement>('[data-numbers]');
+  if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches && box.getBoundingClientRect().top > innerHeight) {
+    const nums = [...box.querySelectorAll<HTMLElement>('[data-count]')];
+    for (const n of nums) n.textContent = '0';
+    box.setAttribute('data-armed', '');
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      box.setAttribute('data-in', '');
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const u = Math.min(1, (now - t0) / 1100), k = 1 - (1 - u) ** 3;
+        for (const n of nums) n.textContent = Math.round(Number(n.dataset.count) * k).toLocaleString('en-US');
+        if (u < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, { threshold: 0.5 });
+    io.observe(box);
+  }
+</script>
+
+<style>
+  .trap-numbers {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5em 2.5vw;
+    margin: 0 0 3vh; padding: 2vh 0; border-block: 1px solid var(--rule-strong);
+  }
+  .trap-numbers > div { display: grid; align-content: start; gap: 0.4em; }
+  .trap-numbers dt {
+    font-family: 'Poppins', sans-serif; font-size: 18px; color: var(--ink-2); line-height: 1.1;
+    font-variant-numeric: tabular-nums; min-height: 2.6rem; display: flex; align-items: flex-end; gap: 0.3em;
+  }
+  .trap-numbers dt b { font-size: 2.6rem; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); line-height: 1; }
+  .trap-numbers dd { margin: 0; font-family: 'Poppins', sans-serif; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .spark { width: 100%; max-width: 11rem; height: 2.6rem; overflow: visible; color: var(--ink); }
+  /* No non-scaling-stroke here: with pathLength it breaks the draw-in dash in Chrome. */
+  .spark-line { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; }
+  .spark circle { fill: currentColor; }
+  .spark-burst { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+  /* Armed by the script, drawn when seen. */
+  [data-armed] .spark-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  [data-armed] .spark circle { opacity: 0; }
+  [data-armed][data-in] .spark-line { stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(0.3, 0.6, 0.3, 1); }
+  [data-armed][data-in] .spark circle { opacity: 1; transition: opacity 0.3s 1s; }
+  @media (max-width: 900px) { .trap-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .trap-numbers dt b { font-size: 2.2rem; } }
+</style>

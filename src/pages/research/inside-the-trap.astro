@@ -19,6 +19,7 @@ import NoteRow from '../../components/clarity/NoteRow.astro';
 import CodeBlock from '../../components/clarity/CodeBlock.astro';
 import Tex from '../../components/Tex.astro';
 import TrapStory from '../../components/TrapStory.astro';
+import TrapNumbers from '../../components/TrapNumbers.astro';
 import TrapPerronCalculator from '../../components/widgets/TrapPerronCalculator.astro';
 import { trapFacts } from '../../sim/trap-facts.js';
 import { COST, costs, trapLimits } from '../../sim/modelf.js';
@@ -1062,6 +1063,7 @@ const TWIN_TRAP = twin('trap');
   </Container>
 
   <Container>
+    <TrapNumbers />
     <p class="text">
       The run was chosen from {f.selection.candidates} seeds as one in which every burst session
       finishes before the end, the cap comes off inside the paper's engine range, and the completion
