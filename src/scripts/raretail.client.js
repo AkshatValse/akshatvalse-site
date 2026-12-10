@@ -8,7 +8,7 @@
  */
 
 import { RareTailSim, normalTail, THRESHOLDS } from '../sim/raretail.js';
-import { seqColor } from '../sim/cividis.js';
+import { seqColor } from '../sim/seq.js';
 import { seqDark, onScheme } from './scheme.js';
 import { note } from './note.js';
 
@@ -80,7 +80,7 @@ export function mountRareTail(root) {
     return h - p.b - u * (h - p.t - p.b);
   };
 
-  /** cividis position for a relative standard error. */
+  /** Colour-map position for a relative standard error. */
   function rseColor(rse) {
     const u = (Math.log10(Math.max(rse, 1e-9)) - Math.log10(RSE_MIN)) /
       (Math.log10(RSE_MAX) - Math.log10(RSE_MIN));

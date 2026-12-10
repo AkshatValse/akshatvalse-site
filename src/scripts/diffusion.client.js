@@ -11,7 +11,7 @@
 import { DiffusionSampler, DIFFUSION_DEFAULTS } from '../sim/diffusion.js';
 import { BOX, energy, energyGrad, WEIGHTS } from '../sim/mixture.js';
 import { contourFieldRGBA, rampTable } from '../sim/render.js';
-import { seqColor } from '../sim/cividis.js';
+import { seqColor } from '../sim/seq.js';
 import { seqDark, onScheme } from './scheme.js';
 import { note } from './note.js';
 

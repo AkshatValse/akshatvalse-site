@@ -9,8 +9,8 @@
 .pm{stroke:var(--ink,#2f3133);stroke-width:2.25;fill:none;stroke-linejoin:round}
 .pm2{stroke:var(--ink,#2f3133);stroke-width:2.25;fill:none;stroke-linejoin:round;opacity:.35}
 .pc{stroke:var(--ink-2,#6a6e72);stroke-width:2.25;fill:none;stroke-linejoin:round}
-.acc{fill:#00224e}.accs{stroke:#00224e}
-.accband{fill:#00224e;opacity:.08}
+.acc{fill:var(--seq-lo,#0f2540)}.accs{stroke:var(--seq-lo,#0f2540)}
+.accband{fill:var(--seq-lo,#0f2540);opacity:.08}
 .dot{fill:var(--ground,#ffffff);stroke:var(--ink-2,#6a6e72);stroke-width:2}
 .t{fill:var(--ink,#2f3133);font:500 13px var(--font-sans,'Helvetica Neue',Arial,sans-serif)}
 .ts{fill:var(--ink-2,#6a6e72);font:400 12px var(--font-sans,'Helvetica Neue',Arial,sans-serif)}

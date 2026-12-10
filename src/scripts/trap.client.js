@@ -6,7 +6,7 @@
  * lane is left alone; the bottom one gets the paper's rescue cap of 20 sessions
  * at t = 1800 s. Each lane plots the sessions in the system (gate included) on
  * a square-root scale, binned every 30 s, and fills each bin with the
- * follow-up hit fraction on cividis (dusk on the dark scheme).
+ * follow-up hit fraction on iris (dusk on the dark scheme).
  *
  * The run is deterministic (see src/sim/trap.js), so the build-time poster
  * underneath is this very run, finished. While the replay sweeps across, the
@@ -18,7 +18,7 @@
  */
 
 import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL, GATES } from '../sim/trap.js';
-import { seqColor } from '../sim/cividis.js';
+import { seqColor } from '../sim/seq.js';
 import { seqDark, onScheme } from './scheme.js';
 import { note } from './note.js';
 
@@ -78,7 +78,7 @@ export function mountTrap(root) {
 
   function readPalette() {
     const cs = getComputedStyle(root);
-    // No hits = navy, all hits = yellow (indigo and peach on dark), the same ramp as the poster.
+    // No hits = navy, all hits = orchid lilac (indigo and pale orchid on dark), the same ramp as the poster.
     const fills = [], dark = seqDark();
     for (let i = 0; i <= LEVELS; i++) {
       const [r, g, b] = seqColor(i / LEVELS, dark);

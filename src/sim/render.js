@@ -6,7 +6,7 @@
  */
 
 import { V, TWO_PI } from './hero.js';
-import { seqColor } from './cividis.js';
+import { seqColor } from './seq.js';
 
 /** Contour level spacing in units of V. */
 export const LEVEL_SPACING = 0.5;
@@ -111,10 +111,10 @@ export function contourFieldRGBA(w, h, box, fieldGrad, rgb, opts = {}) {
  * Colormap position for a particle at potential v.
  *
  * Light mode passes `reverse` = false: the wells (V = -2), where most
- * particles sit, land on the navy end of cividis, which has contrast against
+ * particles sit, land on the navy end of iris, which has contrast against
  * the white page. Dark mode keeps the same order (--sim-reverse is 0 there
  * too): on dusk the wells are its indigo end, 4.2:1 on black, and the ridges
- * its peach.
+ * its pale orchid.
  */
 export function heroRamp(v, reverse) {
   const t = (v + 2) / 4;

@@ -43,9 +43,9 @@
   --band: #e0e4e6;
 
   /* Pinned stops of the colormap, for legends only. */
-  --seq-lo: #00224e;
-  --seq-mid: #767678;
-  --seq-hi: #fee838;
+  --seq-lo: #0f2540;
+  --seq-mid: #7a70ca;
+  --seq-hi: #dcb4ea;
 
   --sim-bg: #e7eaeb;
   --sim-contour: #7d878c;
@@ -465,8 +465,8 @@ div.container.blog img { height: auto; }
 
    The canvases read these tokens and repaint when the scheme changes
    (src/scripts/scheme.js). Data colours on black come from dusk
-   (src/sim/cividis.js), a map built from the cover art's own indigo,
-   violet, lavender and peach; structure (contours, empty bins) is a muted
+   (src/sim/seq.js), a map built from the cover art's own indigo,
+   violet, lavender and orchid pink; structure (contours, empty bins) is a muted
    neutral gray. Figures exported on white are inverted with their
    hue kept, so a white plot becomes a near-black card with light ink.
    ========================================================================== */
@@ -486,8 +486,8 @@ div.container.blog img { height: auto; }
     --band: #111315;
     --accent: #e2a3a3;
     --seq-lo: #626f99;
-    --seq-mid: #a491eb;
-    --seq-hi: #f9d7b0;
+    --seq-mid: #9d8aea;
+    --seq-hi: #f3d0e6;
     --sim-bg: #0b0b0c;
     --sim-contour: #8c8c93;
     --sim-reverse: 0;
@@ -548,7 +548,7 @@ div.container.blog img { height: auto; }
   .hljs-class .hljs-title, .hljs-type { color: #8fb4f0; }
   .hljs-variable, .hljs-template-variable { color: #8fb4f0; }
   .hljs-meta { color: #a5b0ff; }
-  .hljs-bullet { color: #e0c060; }
+  .hljs-bullet { color: #c4a8f0; }
   .hljs-symbol { color: #f08cc8; }
   .hljs-regexp { background-color: transparent; color: #e08ce0; }
   .hljs-link, .hljs-emphasis, .hljs-attribute, .hljs-addition, .hljs-tag, .hljs-name, .hljs-selector-id, .hljs-selector-class { color: #7fd17f; }

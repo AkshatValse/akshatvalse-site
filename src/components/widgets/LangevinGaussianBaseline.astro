@@ -331,7 +331,7 @@
     function readColors() {
       const cs = getComputedStyle(document.documentElement);
       const get = (name: string, fallback: string): string => cs.getPropertyValue(name).trim() || fallback;
-      const accent = get('--seq-lo', '#00224e');
+      const accent = get('--seq-lo', '#0f2540');
       return {
         ink: get('--ink', '#353535'),
         ink2: get('--ink-2', '#666667'),

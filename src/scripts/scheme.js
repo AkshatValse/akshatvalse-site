@@ -5,7 +5,7 @@
  */
 const mq = matchMedia('(prefers-color-scheme: dark)');
 
-/** True on the dark scheme, whose figures use the dusk map (see cividis.js). */
+/** True on the dark scheme, whose figures use the dusk map (see src/sim/seq.js). */
 export const seqDark = () => mq.matches;
 
 /** Run `fn` when the reader's system switches between light and dark. */

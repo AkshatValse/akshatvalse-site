@@ -74,11 +74,11 @@ throttling.
 ## Constraints the code holds to
 
 - **No plotting or physics libraries.** The integrators are Euler–Maruyama by
-  hand, the colormap is a 33-entry cividis table, and the contours come from a
+  hand, the colormaps are two short tables (`src/sim/seq.js`), and the contours come from a
   first-order distance-to-level-set estimate rasterized directly. Total
   JavaScript is 10.4 KB gzipped on the heaviest page (the home page, with
   Figs. 1 and 2), against a budget of 15 KB.
-- **Color encodes a quantity.** cividis appears only inside figures, where it
+- **Color encodes a quantity.** The sequential map (navy to lilac, monotone in lightness) appears only inside figures, where it
   maps a potential, a log-density or a cache hit fraction. Nothing else on the site is colored, and
   there is no accent color.
 - **Correct before any JavaScript runs.** Each figure ships a build-time poster

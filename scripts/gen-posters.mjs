@@ -26,7 +26,7 @@ import sharp from 'sharp';
 
 import { HeroSim, HERO_DEFAULTS } from '../src/sim/hero.js';
 import { contourRGBA, contourFieldRGBA, rampTable, rampIndex, splatDisc, flattenOnto } from '../src/sim/render.js';
-import { cividis, seqColor, DARK } from '../src/sim/cividis.js';
+import { seqColor, DARK } from '../src/sim/seq.js';
 import { DiffusionSampler, DIFFUSION_DEFAULTS } from '../src/sim/diffusion.js';
 import { BOX, energy, energyGrad } from '../src/sim/mixture.js';
 import { DiffusivitySim, D_EFF_EXACT } from '../src/sim/diffusivity.js';
@@ -301,7 +301,7 @@ const rtY = (v) =>
   ((Math.log10(v) - Math.log10(P_MIN)) / (Math.log10(P_MAX) - Math.log10(P_MIN))) *
     (SVG_H - RT_PAD.t - RT_PAD.b);
 
-/** Relative standard error on the scheme's map (cividis, or dusk in dark), as a hex string. */
+/** Relative standard error on the scheme's map (iris, or dusk in dark), as a hex string. */
 function rseHex(rse, dark = false) {
   const u =
     (Math.log10(Math.max(rse, 1e-9)) - Math.log10(RSE_MIN)) /

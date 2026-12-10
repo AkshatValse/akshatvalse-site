@@ -6,13 +6,13 @@
  * preserveAspectRatio="none": height is sessions on a square-root scale up to
  * ymax, and the fill is a horizontal gradient with hard stops wherever the
  * bin's follow-up hit fraction changes level. Levels match the live canvas
- * (src/scripts/trap.client.js): 33 of them on cividis, no hits = navy and
- * all hits = yellow. Each stop also carries `d`, its color on the dark
- * scheme's map, dusk (cividis.js): no hits = indigo, all hits = peach.
+ * (src/scripts/trap.client.js): 33 of them on iris, no hits = navy and
+ * all hits = orchid lilac. Each stop also carries `d`, its color on the dark
+ * scheme's map, dusk (seq.js): no hits = indigo, all hits = pale orchid.
  */
 
 import { hitFraction } from './trap.js';
-import { seqColor, DARK } from './cividis.js';
+import { seqColor, DARK } from './seq.js';
 
 export const LEVELS = 32;
 
