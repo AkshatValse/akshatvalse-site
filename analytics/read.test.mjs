@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   dwellBucket, scrollQuarter, parseReadBody, isSameOrigin, isHtmlPage, READ_INSERT_SQL, readArgs, DWELL_BUCKETS,
+  EVENT_INSERT_SQL, eventArgs, MAX_BODY,
 } from './read.js';
 import { onRequest, _internals } from '../functions/api/read.js';
 
@@ -22,7 +23,7 @@ test('scroll in quarters', () => {
 });
 
 test('the body is exactly {p, t, s}, strictly', () => {
-  assert.deepEqual(parseReadBody(body()), { path: '/research', seconds: 42, scroll: 0.8 });
+  assert.deepEqual(parseReadBody(body()), { path: '/research', seconds: 42, scroll: 0.8, events: [] });
   assert.deepEqual(parseReadBody(body({ p: '/Research/' })).path, '/research');
   for (const bad of [
     '', 'not json', 'null', '[]', '"x"', '42',
@@ -30,7 +31,7 @@ test('the body is exactly {p, t, s}, strictly', () => {
     body({ p: 'research' }), body({ p: '' }), body({ p: '//evil.example/x' + 'a'.repeat(300) }), body({ p: '/a?b=c' }), body({ p: '/a#b' }),
     body({ p: '/a\nb' }), body({ p: 5 }), body({ t: -1 }), body({ t: 90000 }), body({ t: '42' }), body({ t: null }),
     body({ s: 1.5 }), body({ s: -0.1 }), body({ s: '0.5' }), '{"p":"/","t":1,"s":1,"s":2,"x":1}',
-    ' '.repeat(10) + body() + ' '.repeat(200),
+    ' '.repeat(10) + body() + ' '.repeat(MAX_BODY),
   ]) assert.equal(parseReadBody(bad), null, bad.slice(0, 50));
   assert.equal(parseReadBody(undefined), null);
 });
@@ -105,7 +106,7 @@ test('endpoint: pruning rides along on about one write in fifty', async () => {
   const c = ctx();
   await onRequest(c);
   const calls = await stored(c);
-  assert.deepEqual(calls[0].slice(1).map((s) => s.sql.match(/FROM (\w+)/)[1]), ['visits', 'reads']);
+  assert.deepEqual(calls[0].slice(1).map((s) => s.sql.match(/FROM (\w+)/)[1]), ['visits', 'reads', 'events']);
 });
 
 test('endpoint: only POST from this site', async () => {
@@ -176,4 +177,41 @@ test('endpoint: no binding, or a failing database, never produces an error', asy
     }
   } finally { console.warn = warn; }
   assert.equal(warned.length, 2);
+});
+
+test('events: an optional list of labels; unknown labels dropped, anything else refused', () => {
+  const trap = (e) => body({ p: '/research/inside-the-trap', e });
+  assert.deepEqual(parseReadBody(trap(['sim:trap-start', 'sim:trap-burst', 'out:arxiv', 'copy:citation', 'section:introduction'])).events, [
+    { kind: 'sim', label: 'trap-start' }, { kind: 'sim', label: 'trap-burst' }, { kind: 'out', label: 'arxiv' },
+    { kind: 'copy', label: 'citation' }, { kind: 'section', label: 'introduction' },
+  ]);
+  // Unknown labels and kinds, a section of another page, values: dropped; a repeat is kept once.
+  assert.deepEqual(parseReadBody(trap(['out:evil.example', 'sim:trap-start', 'sim:trap-start', 'x:y', 'out:', 'sim:TRAP-START',
+    'section:not-a-section', 'copy:jane@example.com', 'sim:trap-burst:12', 'constructor:x', 'section:__proto__'])).events, [{ kind: 'sim', label: 'trap-start' }]);
+  assert.deepEqual(parseReadBody(body({ e: ['section:introduction'] })).events, [], 'sections only on the page that lists them');
+  for (const bad of [body({ e: 'out:arxiv' }), body({ e: [1] }), body({ e: [null] }), body({ e: [['out:arxiv']] }), body({ e: {} }),
+    body({ e: Array(17).fill('out:arxiv') })]) assert.equal(parseReadBody(bad), null, bad);
+});
+
+test('endpoint: events are stored one row each, with the read row first', async () => {
+  _internals.rng = () => 0.5;
+  const c = ctx({
+    env: { VISITS: fakeDb(), ASSETS: assets(['/research/inside-the-trap']) },
+    cf: { country: 'KR', asOrganization: 'Seoul National University', asn: 9488 },
+    text: body({ p: '/research/inside-the-trap', e: ['sim:trap-end', 'out:pdf', 'out:https://x.example/'] }),
+  });
+  c.db = c.env.VISITS;
+  assert.equal((await onRequest(c)).status, 204);
+  const [batch] = await stored(c);
+  assert.deepEqual(batch.map((s) => s.sql), [READ_INSERT_SQL, EVENT_INSERT_SQL, EVENT_INSERT_SQL]);
+  assert.deepEqual(batch[1].args.slice(1), ['/research/inside-the-trap', 'KR', 'Seoul National University', 9488, 'desktop', 'sim', 'trap-end']);
+  assert.deepEqual(batch[2].args.slice(6), ['out', 'pdf']);
+  assert.ok(!JSON.stringify(batch).includes('x.example'));
+  assert.equal(eventArgs({ ts: 1, path: 2, country: 3, org: 4, asn: 5, device: 6 }, { kind: 7, label: 8 }).length, (EVENT_INSERT_SQL.match(/\?\d+/g) ?? []).length);
+});
+
+test('endpoint: a network on the automated list stores nothing', async () => {
+  const c = ctx({ cf: { country: 'SG', asOrganization: '6 COLLYER QUAY', asn: 132203 } });
+  assert.equal((await onRequest(c)).status, 204);
+  assert.deepEqual(await stored(c), []);
 });

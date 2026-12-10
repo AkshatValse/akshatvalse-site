@@ -27,22 +27,35 @@ const CODE = 'https://github.com/AkshatValse/akshatvalse-site/blob/main/analytic
         <ul>
           <li>the hour of the request (not the minute) and the page's path;</li>
           <li>the country, and the name and number of the network the request came from: a university, a company, or a home or mobile provider;</li>
-          <li>a short label for where the reader came from, such as <code>google</code>, <code>linkedin</code>, a university's domain, or this site, in which case also the page the reader was on;</li>
+          <li>a short label for where the reader came from, such as <code>google</code>, <code>linkedin</code>, <code>chatgpt</code>, a university's or research lab's domain, or this site, in which case also the page the reader was on;</li>
+          <li>an outreach tag, when the link carried one I put in it (<code>?ref=talk</code>): kept only if it is 1 to 32 lower-case letters, digits or hyphens (<code>^[a-z0-9-]{1,32}$</code>), and dropped otherwise;</li>
+          <li>the browser's primary language, as two letters (<code>ko</code> for Korean), and nothing else of the language settings;</li>
           <li>whether the device is a phone or a desktop;</li>
-          <li>whether the request came from a person or an automated client, and for an automated one its kind: a link preview, a search or AI crawler, an AI assistant, a monitor, or a script.</li>
+          <li>whether the request came from a person or an automated client, and for an automated one its kind: a link preview, a search or AI crawler, an AI assistant, a monitor, a network whose traffic is known to be automated, or a script.</li>
         </ul>
         <p>
           When a page is hidden or closed, a small script sends one more row: the same network details,
           how long the page was visible, in buckets (under 10 seconds, 10 to 30 seconds, and so on), and
           how far it was scrolled, in quarters. Downloading the CV is recorded like a page view.
         </p>
+        <p>
+          The same message may name a few things that happened on the page, each as a word from a fixed
+          list and at most once per visit: that a live figure started, and for the trap simulation
+          whether the replay reached the burst, the rescue cap and its end; that a link to another site
+          was followed, recorded only as <code>arxiv</code>, <code>pdf</code>, <code>github</code>,
+          <code>scholar</code>, <code>linkedin</code>, <code>email</code> or <code>other</code>, never the
+          address; that the BibTeX citation or an email address was copied, never what was copied; and
+          which section headings of a paper page came into view.
+        </p>
       </div>
       <div class="about-label"><p>02&nbsp;/&nbsp;What is never stored</p></div>
       <div class="about-body">
         <p>
           IP addresses, or anything made from one; cookies or any other identifier of a reader;
-          user-agent strings; full referrer addresses; query strings; anything that links one visit to
-          the next. The only cookie this site ever sets is one I set in my own browsers so that my own
+          user-agent strings; full referrer addresses; your full language settings; the addresses of
+          links you follow or anything you copy; query strings, except an outreach tag in
+          <code>?ref=</code> that matches <code>^[a-z0-9-]{1,32}$</code> (any other value, and every
+          other query parameter, is dropped); anything that links one visit to the next. The only cookie this site ever sets is one I set in my own browsers so that my own
           visits are not counted.
         </p>
         <p>
@@ -55,7 +68,8 @@ const CODE = 'https://github.com/AkshatValse/akshatvalse-site/blob/main/analytic
         <p>
           Nothing is recorded for a request that carries Global Privacy Control (<code>Sec-GPC: 1</code>)
           or Do Not Track (<code>DNT: 1</code>). Turning either on in your browser is enough, and it
-          works in private windows too.
+          works in private windows too. A browser driven by automation software sends nothing
+          from the page at all.
         </p>
       </div>
       <div class="about-label"><p>04&nbsp;/&nbsp;How long</p></div>

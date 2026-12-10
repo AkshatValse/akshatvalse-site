@@ -62,7 +62,7 @@ test('T8: old rows are pruned from both tables on the writes the dice pick', asy
     await onRequest(c); await Promise.all(c.waited);
     const [insert, ...prunes] = c.db.calls[0];
     assert.match(insert.sql, /^INSERT INTO visits/);
-    assert.deepEqual(prunes.map((p) => p.sql.match(/FROM (\w+)/)[1]), ['visits', 'reads']);
+    assert.deepEqual(prunes.map((p) => p.sql.match(/FROM (\w+)/)[1]), ['visits', 'reads', 'events']);
     assert.ok(prunes.every((p) => /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/.test(p.args[0])));
     _internals.rng = () => 0.5;
     const d = ctx();

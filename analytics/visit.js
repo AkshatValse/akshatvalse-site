@@ -20,14 +20,22 @@
  *   from_path  when the referrer is this site, the path of the page the reader
  *              came from (no query string); otherwise null
  *   device     'mobile' (phones, Android tablets) or 'desktop' (all else)
+ *   lang       the browser's primary language: the first subtag of the first
+ *              entry of Accept-Language ("ko" for "ko-KR,ko;q=0.9,en;q=0.8"),
+ *              kept only if it is two letters; otherwise null
+ *   ref        an outreach tag from the page's ?ref= parameter, kept only if
+ *              it matches REF_PATTERN (^[a-z0-9-]{1,32}$, as in ?ref=talk);
+ *              anything else, and every other query parameter, is dropped
  *   bot        0 a person, 1 automated, 2 a browser prefetch (the page may or
  *              may not have been opened)
  *   bot_kind   for bot = 1, what kind of automated fetch: 'assistant' (an AI
  *              assistant fetching the page for a person), 'preview' (a link
  *              preview in chat, mail or social), 'search', 'ai-crawler',
  *              'monitor', 'headless' (claims to be a current Chrome or Edge
- *              but lacks headers that browser always sends), 'script' (any
- *              other automated client); otherwise null. A label derived from
+ *              but lacks headers that browser always sends), 'listed-network'
+ *              (from a network in AUTOMATED_ASNS, whose traffic is automated
+ *              whatever its user agent says), 'script' (any other automated
+ *              client); otherwise null. A label derived from
  *              the user agent and other request headers; the user agent
  *              itself is never stored.
  *
@@ -37,12 +45,23 @@
  * ('<10s', '10-30s', '30s-2m', '2-5m', '5-15m', '>15m'), and `scroll`, the
  * deepest point reached in quarters of the page (1 to 4).
  *
+ * What one event row (table `events`, carried by the same beacon; lists in
+ * analytics/events.js) holds: ts, path, country, org, asn, device as above,
+ * plus `kind` and `label`, both from fixed lists, never values: 'sim' (a live
+ * figure started; for the trap figure also how far its replay got: 'trap-burst',
+ * 'trap-cap', 'trap-end'), 'out' (a link to another site was followed, stored
+ * only as 'arxiv', 'pdf', 'github', 'scholar', 'linkedin', 'email' or 'other'),
+ * 'copy' (the BibTeX 'citation' or an 'email' address was copied; what was
+ * copied is never read beyond that), 'section' (a section heading of a paper
+ * page came into view, by the heading's id). Each at most once per page load.
+ *
  * Not logged at all: a request that carries Sec-GPC: 1 or DNT: 1, the header
  * X-No-Log: 1, or the owner's opt-out cookie (set by opening /?nolog=1).
  *
  * Never stored: IP addresses, user-agent strings, full referrer URLs or
- * arbitrary referrer host names, query strings, cookies' contents, or any
- * identifier of a reader. Rows hold no identifier, but on a very small network
+ * arbitrary referrer host names, query strings (except a ref tag that matches
+ * REF_PATTERN), the full Accept-Language header, cookies' contents, link
+ * addresses, copied text, or any identifier of a reader. Rows hold no identifier, but on a very small network
  * a few rows in the same hour may well be one person; treat the data that way.
  * Rows older than RETENTION_DAYS (400 days) are deleted, checked on about one
  * write in PRUNE_ONE_IN (50).
@@ -52,6 +71,17 @@ export const SITE_HOSTS = new Set(['akshatvalse.com', 'www.akshatvalse.com']);
 export const MAX_PATH = 200;
 export const RETENTION_DAYS = 400;
 export const PRUNE_ONE_IN = 50;
+
+/** Outreach tags (?ref=...) are kept only when they match this; the owner
+ *  puts them in links he sends. Anything else is dropped. */
+export const REF_PATTERN = /^[a-z0-9-]{1,32}$/;
+
+/** Networks whose page views are automated, whatever the user agent says:
+ *  many views of many pages and never a read. By number, so a rename does not
+ *  matter. Add a network only from that pattern, not to hide a reader. */
+export const AUTOMATED_ASNS = new Set([
+  132203, // "6 COLLYER QUAY", a cloud network
+]);
 
 /** User agents that are not a person reading the page. Link-preview fetchers
  *  (LinkedIn, Slack, iMessage...) and AI assistants fetching a page for a user
@@ -91,7 +121,8 @@ const CV_PATH = /^\/akshat-valse-cv-\d{4}-\d{2}\.pdf$/i;
 const SOURCES = [
   [/^scholar\.google\./, 'scholar.google'],
   [/^mail\.google\.com$|^com\.google\.android\.gm$/, 'gmail'],
-  [/^gemini\.google\.com$/, 'gemini'],
+  [/^gemini\.google\.com$|^bard\.google\.com$/, 'gemini'],
+  [/^notebooklm\.google\.com$/, 'notebooklm'],
   [/(^|\.)google\.[a-z.]+$|^com\.google\.android\.googlequicksearchbox$/, 'google'],
   [/(^|\.)bing\.com$/, 'bing'],
   [/(^|\.)duckduckgo\.com$/, 'duckduckgo'],
@@ -110,15 +141,41 @@ const SOURCES = [
   [/(^|\.)(facebook|instagram)\.com$|(^|\.)threads\.net$/, 'meta'],
   [/(^|\.)youtube\.com$/, 'youtube'],
   [/(^|\.)outlook\.(live|office|office365)\.com$|(^|\.)outlook\.cloud\.microsoft$|(^|\.)office\.com$|^com\.microsoft\.office\.outlook$/, 'outlook'],
-  [/(^|\.)arxiv\.org$/, 'arxiv'],
+  [/(^|\.)arxiv\.org$|^alphaxiv\.org$/, 'arxiv'],
+  [/(^|\.)paperswithcode\.com$|^huggingface\.co$/, 'hugging face'],
+  [/(^|\.)connectedpapers\.com$/, 'connected papers'],
+  [/(^|\.)elicit\.com$|(^|\.)consensus\.app$|(^|\.)scite\.ai$/, 'research assistant'],
+  [/(^|\.)dblp\.(org|uni-trier\.de)$/, 'dblp'],
+  [/(^|\.)acm\.org$/, 'acm'],
+  [/(^|\.)ieee\.org$/, 'ieee'],
+  [/(^|\.)usenix\.org$/, 'usenix'],
+  [/(^|\.)mlsys\.org$|(^|\.)neurips\.cc$|(^|\.)icml\.cc$|(^|\.)iclr\.cc$/, 'conference'],
   [/(^|\.)semanticscholar\.org$/, 'semantic scholar'],
   [/(^|\.)researchgate\.net$/, 'researchgate'],
   [/(^|\.)orcid\.org$/, 'orcid'],
   [/(^|\.)openreview\.net$/, 'openreview'],
-  [/(^|\.)chatgpt\.com$|(^|\.)openai\.com$/, 'chatgpt'],
+  [/(^|\.)chatgpt\.com$|(^|\.)openai\.com$|^com\.openai\.chat$/, 'chatgpt'],
   [/(^|\.)perplexity\.ai$/, 'perplexity'],
-  [/(^|\.)claude\.ai$/, 'claude'],
+  [/(^|\.)claude\.ai$|^com\.anthropic\.claude$/, 'claude'],
+  [/(^|\.)copilot\.microsoft\.com$|^copilot\.cloud\.microsoft$|^m365copilot\.com$/, 'copilot'],
+  [/(^|\.)gemini\.google$|^com\.google\.android\.apps\.bard$/, 'gemini'],
+  [/(^|\.)deepseek\.com$/, 'deepseek'],
+  [/(^|\.)kimi\.(com|ai)$|(^|\.)moonshot\.cn$/, 'kimi'],
+  [/(^|\.)grok\.com$/, 'grok'],
+  [/(^|\.)you\.com$|(^|\.)phind\.com$|(^|\.)poe\.com$|(^|\.)mistral\.ai$/, 'ai assistant'],
 ];
+
+/** Universities and research labs whose domain carries no "edu" or "ac"
+ *  (those are matched by rule): stored like a university, as the domain
+ *  ("cs.ethz.ch" -> "ethz.ch"). */
+const RESEARCH_DOMAINS = new Set([
+  'ethz.ch', 'epfl.ch', 'uzh.ch', 'cern.ch', 'tum.de', 'lmu.de', 'mpg.de', 'uni-heidelberg.de', 'tu-berlin.de',
+  'tu-darmstadt.de', 'rwth-aachen.de', 'uni-stuttgart.de', 'inria.fr', 'cnrs.fr', 'ens.fr', 'sorbonne-universite.fr',
+  'tudelft.nl', 'uva.nl', 'cwi.nl', 'kth.se', 'chalmers.se', 'dtu.dk', 'ku.dk', 'aalto.fi', 'helsinki.fi',
+  'utoronto.ca', 'ubc.ca', 'mcgill.ca', 'uwaterloo.ca', 'mila.quebec', 'vectorinstitute.ai', 'riken.jp', 'csiro.au',
+  'anl.gov', 'ornl.gov', 'lbl.gov', 'llnl.gov', 'lanl.gov', 'sandia.gov', 'pnnl.gov', 'nersc.gov', 'nrel.gov',
+  'nist.gov', 'nasa.gov', 'nsf.gov', 'allenai.org',
+]);
 
 /** Whether a path is the CV PDF. */
 export function isCvPath(pathname) {
@@ -185,15 +242,17 @@ export function claimsModernChromium(userAgent) {
  * derived from the user agent and these request headers, and is stored in
  * place of the user agent. A request with no Accept-Language is automated, and
  * so is one that claims a current Chrome or Edge without Sec-Fetch-Mode or
- * Sec-CH-UA ('headless').
- * @param {{ userAgent?: string|null, acceptLanguage?: string|null, secFetchMode?: string|null, secChUa?: string|null }} h
+ * Sec-CH-UA ('headless'), and so is any request from a network in
+ * AUTOMATED_ASNS ('listed-network').
+ * @param {{ userAgent?: string|null, acceptLanguage?: string|null, secFetchMode?: string|null, secChUa?: string|null, asn?: number|null }} h
  * @returns {string|null}
  */
-export function botKind({ userAgent, acceptLanguage, secFetchMode, secChUa } = {}) {
+export function botKind({ userAgent, acceptLanguage, secFetchMode, secChUa, asn } = {}) {
   const ua = userAgent ?? '';
   if (!ua) return 'script';
   for (const [kind, re] of KIND_PATTERNS) if (re.test(ua)) return kind;
   if (BOT_UA.test(ua)) return 'script';
+  if (AUTOMATED_ASNS.has(asn)) return 'listed-network';
   if (claimsModernChromium(ua) && (!secFetchMode || !secChUa)) return 'headless';
   if (!acceptLanguage) return 'script';
   return null;
@@ -223,8 +282,24 @@ export function referrerLabel(referer) {
   if (/^[a-z0-9-]+$/.test(labels.join('')) && labels.length >= 2) {
     if (labels.at(-1) === 'edu') return labels.slice(-2).join('.');
     if (labels.length >= 3 && /^(ac|edu)$/.test(labels.at(-2)) && /^[a-z]{2}$/.test(labels.at(-1))) return labels.slice(-3).join('.');
+    // Universities named under a country code alone, and research labs.
+    const two = labels.slice(-2).join('.');
+    if (RESEARCH_DOMAINS.has(two)) return two;
   }
   return 'other';
+}
+
+/** The browser's primary language: the first subtag of the first entry of
+ *  Accept-Language, if it is two letters ("ko-KR,ko;q=0.9" -> "ko"); else null. */
+export function languageOf(acceptLanguage) {
+  const first = String(acceptLanguage ?? '').split(',')[0].split(';')[0].trim().split('-')[0].toLowerCase();
+  return /^[a-z]{2}$/.test(first) ? first : null;
+}
+
+/** The outreach tag of a page URL's ?ref=, if it matches REF_PATTERN; else null. */
+export function refOf(searchParams) {
+  const v = searchParams.get('ref');
+  return v !== null && REF_PATTERN.test(v) ? v : null;
 }
 
 /** The path of the page a reader came from, when the referrer is this site;
@@ -262,30 +337,34 @@ export function hourOf(date) {
  * @param {Date} now
  */
 export function buildVisit({ url, userAgent, referer, speculative, acceptLanguage, secFetchMode, secChUa, cf }, now) {
-  const { pathname } = new URL(url);
-  const kind = botKind({ userAgent, acceptLanguage, secFetchMode, secChUa });
+  const { pathname, searchParams } = new URL(url);
+  const asn = Number.isInteger(cf?.asn) ? cf.asn : null;
+  const kind = botKind({ userAgent, acceptLanguage, secFetchMode, secChUa, asn });
   const bot = kind ? 1 : speculative ? 2 : 0;
   return {
     ts: hourOf(now),
     path: cleanPath(pathname),
     country: typeof cf?.country === 'string' ? cf.country.slice(0, 2) : null,
     org: typeof cf?.asOrganization === 'string' ? cf.asOrganization.slice(0, 120) : null,
-    asn: Number.isInteger(cf?.asn) ? cf.asn : null,
+    asn,
     referrer: referrerLabel(referer),
     from_path: fromPathOf(referer),
     device: deviceOf(userAgent),
     bot,
     bot_kind: kind,
+    lang: languageOf(acceptLanguage),
+    ref: refOf(searchParams),
   };
 }
 
 export const INSERT_SQL =
-  'INSERT INTO visits (ts, path, country, org, asn, referrer, device, bot, bot_kind, from_path) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)';
+  'INSERT INTO visits (ts, path, country, org, asn, referrer, device, bot, bot_kind, from_path, lang, ref) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)';
 
-/** Retention, for both tables that hold rows. */
+/** Retention, for every table that holds rows. */
 export const PRUNE_SQLS = [
   'DELETE FROM visits WHERE ts < ?1',
   'DELETE FROM reads WHERE ts < ?1',
+  'DELETE FROM events WHERE ts < ?1',
 ];
 
 /** Rows with ts before this are past retention. */
@@ -299,7 +378,7 @@ export function shouldPrune(rng = Math.random) {
 }
 
 export function insertArgs(v) {
-  return [v.ts, v.path, v.country, v.org, v.asn, v.referrer, v.device, v.bot, v.bot_kind, v.from_path];
+  return [v.ts, v.path, v.country, v.org, v.asn, v.referrer, v.device, v.bot, v.bot_kind, v.from_path, v.lang, v.ref];
 }
 
 /** Opting out: the owner opens /?nolog=1 once per browser so his own visits

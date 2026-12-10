@@ -13,8 +13,9 @@
  * poster is dimmed and acts as a ghost of where it is going.
  */
 
-import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL } from '../sim/trap.js';
+import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL, GATES } from '../sim/trap.js';
 import { cividis } from '../sim/cividis.js';
+import { note } from './note.js';
 
 const SIM_SPEED = 180;          // simulated seconds per wall second: the run takes about 48 s
 const HOLD_MS = 4000;           // rest on the finished run before replaying
@@ -59,6 +60,9 @@ export function mountTrap(root) {
   let running = false, visible = false, started = false, disposed = false;
   let raf = 0, last = 0, holdUntil = 0, lastRead = 0;
   let palette = null;
+  // Milestones already reported to the read beacon, so a frame does not repeat them.
+  const told = new Set();
+  const tell = (label) => { if (!told.has(label)) { told.add(label); note(label); } };
 
   function readPalette() {
     const cs = getComputedStyle(root);
@@ -160,6 +164,10 @@ export function mountTrap(root) {
       }
       updateMarkers();
       if (now - lastRead > 250 || scene.done) { updateReadout(); lastRead = now; }
+      // How far the reader watched, for the read beacon (each sent once).
+      if (scene.t >= PROTOCOL.tB) tell('sim:trap-burst');
+      if (scene.t >= GATES.rescue.tOn) tell('sim:trap-cap');
+      if (scene.done) tell('sim:trap-end');
     } catch (err) {
       console.error('[trap] simulation stopped:', err);
       dispose();
@@ -175,6 +183,7 @@ export function mountTrap(root) {
       reset();
       for (const c of canvases) c.hidden = false;
       root.setAttribute('data-live', '');
+      tell('sim:trap-start');
     }
     running = true;
     last = performance.now();

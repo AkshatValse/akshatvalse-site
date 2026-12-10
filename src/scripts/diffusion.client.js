@@ -12,6 +12,7 @@ import { DiffusionSampler, DIFFUSION_DEFAULTS } from '../sim/diffusion.js';
 import { BOX, energy, energyGrad, WEIGHTS } from '../sim/mixture.js';
 import { contourFieldRGBA, rampTable } from '../sim/render.js';
 import { cividis } from '../sim/cividis.js';
+import { note } from './note.js';
 
 /** Reverse steps per wall-clock second. A full pass takes about 7 s. */
 const STEPS_PER_SEC = 46;
@@ -225,6 +226,7 @@ export function mountDiffusion(root) {
     if (running || !built) return;
     if (!started) {
       started = true;
+      note('sim:diffusion-start');
       if (poster) poster.style.display = 'none';
     }
     running = true;

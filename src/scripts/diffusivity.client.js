@@ -16,6 +16,7 @@
  */
 
 import { DiffusivitySim, D_EFF_EXACT } from '../sim/diffusivity.js';
+import { note } from './note.js';
 
 const GROUPS = 4;
 const REPLICAS = 1024;
@@ -250,6 +251,7 @@ export function mountDiffusivity(root) {
     if (running || done) return;
     if (!started) {
       started = true;
+      note('sim:diffusivity-start');
       if (poster) poster.style.display = 'none';
       canvas.hidden = false;
     }

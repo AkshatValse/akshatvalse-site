@@ -9,6 +9,7 @@
 
 import { RareTailSim, normalTail, THRESHOLDS } from '../sim/raretail.js';
 import { cividis } from '../sim/cividis.js';
+import { note } from './note.js';
 
 const A_MIN = 1, A_MAX = 7;
 const P_MIN = 1e-13, P_MAX = 1;
@@ -211,6 +212,7 @@ export function mountRareTail(root) {
     if (running || done) return;
     if (!started) {
       started = true;
+      note('sim:raretail-start');
       if (poster) poster.style.display = 'none';
       canvas.hidden = false;
     }

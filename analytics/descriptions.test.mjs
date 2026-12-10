@@ -14,7 +14,7 @@ const privacy = read('src/pages/privacy.astro').replace(/<[^>]+>/g, ' ').replace
 
 /** Column names of every table created or altered by the migrations. */
 function columns() {
-  const cols = { visits: new Set(), reads: new Set() };
+  const cols = { visits: new Set(), reads: new Set(), events: new Set() };
   for (const f of readdirSync(new URL('migrations/', root)).sort()) {
     const sql = read(`migrations/${f}`).replace(/--.*$/gm, '');
     for (const m of sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\);/g)) {
@@ -27,12 +27,12 @@ function columns() {
 
 test('the header of visit.js names every stored column', () => {
   const c = columns();
-  assert.ok(c.visits.size >= 10 && c.reads.size >= 8, 'parsed the migrations');
-  for (const col of [...c.visits, ...c.reads].filter((x) => x !== 'id')) assert.ok(header.includes(col), `visit.js header should describe column ${col}`);
+  assert.ok(c.visits.size >= 12 && c.reads.size >= 8 && c.events.size >= 8, 'parsed the migrations');
+  for (const col of [...c.visits, ...c.reads, ...c.events].filter((x) => x !== 'id')) assert.ok(header.includes(col), `visit.js header should describe column ${col}`);
 });
 
 test('the README section names every stored column too, or its concept', () => {
-  for (const word of ['bot_kind', 'from_path', 'reads', 'Sec-GPC', 'X-No-Log', 'nolog', String(RETENTION_DAYS), 'privacy']) {
+  for (const word of ['bot_kind', 'from_path', 'reads', 'events', 'lang', 'ref', 'listed-network', 'AUTOMATED_ASNS', '0003', 'Sec-GPC', 'X-No-Log', 'nolog', String(RETENTION_DAYS), 'privacy']) {
     assert.ok(readme.includes(word), `README "Visitor analytics" should mention ${word}`);
   }
 });
@@ -42,6 +42,7 @@ test('the privacy note says what a row holds, what is never stored, the opt-outs
     'hour', 'path', 'country', 'network', 'where the reader came from', 'phone or a desktop', 'automated', 'link preview',
     'how long the page was visible', 'quarters', 'CV', 'IP addresses', 'cookies', 'user-agent', 'query strings',
     'Global Privacy Control', 'Do Not Track', `${RETENTION_DAYS} days`, 'analytics/visit.js',
+    'language', 'ref', 'a-z0-9-', '32', 'link to another site', 'copied', 'section', 'live figure',
   ]) assert.ok(privacy.includes(phrase), `privacy note should say: ${phrase}`);
 });
 
@@ -57,4 +58,10 @@ test('the descriptions say that no identifier is stored', () => {
   assert.match(privacy, /never stored/i);
   assert.match(header, /Never stored:[\s\S]*IP addresses[\s\S]*any identifier/);
   assert.match(readme, /No IP addresses[\s\S]*identifier/);
+});
+
+test('each table and column has its own line in the visit.js header, and the event kinds are named', () => {
+  for (const word of ['table `events`', 'lang ', 'ref ', "'sim'", "'out'", "'copy'", "'section'", 'REF_PATTERN', 'AUTOMATED_ASNS']) {
+    assert.ok(header.includes(word), `visit.js header should mention ${word}`);
+  }
 });

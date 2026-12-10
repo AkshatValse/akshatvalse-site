@@ -1,7 +1,8 @@
 /**
  * POST /api/read: the endpoint for the read beacon (src/scripts/read-beacon.js).
  * It stores how long a page was open and how far it was scrolled, in buckets,
- * in the D1 table `reads`; analytics/read.js and analytics/visit.js say exactly
+ * in the D1 table `reads`, and any events the beacon carries (labels from the
+ * lists in analytics/events.js) in the table `events`; analytics/read.js and analytics/visit.js say exactly
  * what a row holds and what is never stored.
  *
  * Strict by design: it answers 405 to anything but POST, 403 to a request that
@@ -17,6 +18,7 @@ import {
 } from '../../analytics/visit.js';
 import {
   parseReadBody, isSameOrigin, isHtmlPage, dwellBucket, scrollQuarter, READ_INSERT_SQL, readArgs, MAX_BODY,
+  EVENT_INSERT_SQL, eventArgs,
 } from '../../analytics/read.js';
 
 /** Tests replace `rng` to make the one-in-fifty pruning deterministic. */
@@ -37,7 +39,9 @@ export async function onRequest(context) {
     const db = env?.VISITS;
     if (!db) return reply(204);
     const userAgent = h.get('user-agent');
-    if (botKind({ userAgent, acceptLanguage: h.get('accept-language'), secFetchMode: h.get('sec-fetch-mode'), secChUa: h.get('sec-ch-ua') })) return reply(204);
+    const cf = request.cf;
+    const asn = Number.isInteger(cf?.asn) ? cf.asn : null;
+    if (botKind({ userAgent, acceptLanguage: h.get('accept-language'), secFetchMode: h.get('sec-fetch-mode'), secChUa: h.get('sec-ch-ua'), asn })) return reply(204);
 
     const declared = Number(h.get('content-length'));
     if (Number.isFinite(declared) && declared > MAX_BODY) return reply(400);
@@ -50,18 +54,18 @@ export async function onRequest(context) {
     if (!asset || !isHtmlPage(asset.status, asset.headers.get('content-type'))) return reply(400);
 
     const now = new Date();
-    const cf = request.cf;
     const row = {
       ts: hourOf(now),
       path: body.path,
       country: typeof cf?.country === 'string' ? cf.country.slice(0, 2) : null,
       org: typeof cf?.asOrganization === 'string' ? cf.asOrganization.slice(0, 120) : null,
-      asn: Number.isInteger(cf?.asn) ? cf.asn : null,
+      asn,
       device: deviceOf(userAgent),
       dwell: dwellBucket(body.seconds),
       scroll: scrollQuarter(body.scroll),
     };
     const statements = [db.prepare(READ_INSERT_SQL).bind(...readArgs(row))];
+    for (const e of body.events) statements.push(db.prepare(EVENT_INSERT_SQL).bind(...eventArgs(row, e)));
     if (shouldPrune(_internals.rng)) for (const sql of PRUNE_SQLS) statements.push(db.prepare(sql).bind(pruneBefore(now)));
     context.waitUntil?.(db.batch(statements).catch((err) => console.warn('read log failed:', err?.message ?? String(err))));
   } catch (err) {

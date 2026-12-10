@@ -15,9 +15,10 @@ async function page({ webdriver = false, gpc, dnt, hostname = 'akshatvalse.com',
   set('navigator', { webdriver, globalPrivacyControl: gpc, doNotTrack: dnt, ...(sendBeacon ? { sendBeacon: (url, body) => { sent.push({ url, body: JSON.parse(body) }); return true; } } : {}) });
   set('location', { hostname, pathname: '/research' });
   set('performance', { now: () => now });
-  const doc = { visibilityState: visibility, documentElement: { scrollHeight: 4000 }, addEventListener: (t, f) => { listeners.document[t] = f; } };
+  const doc = { visibilityState: visibility, documentElement: { scrollHeight: 4000 }, addEventListener: (t, f) => { listeners.document[t] = f; }, querySelectorAll: () => [] };
   set('document', doc);
-  const win = { scrollY: 0, innerHeight: 1000 };
+  let selection = '';
+  const win = { scrollY: 0, innerHeight: 1000, getSelection: () => ({ toString: () => selection, anchorNode: null }) };
   set('window', win);
   set('scrollY', 0);
   set('innerHeight', 1000);
@@ -30,6 +31,10 @@ async function page({ webdriver = false, gpc, dnt, hostname = 'akshatvalse.com',
     hide: () => { doc.visibilityState = 'hidden'; listeners.document.visibilitychange?.(); },
     show: () => { doc.visibilityState = 'visible'; listeners.document.visibilitychange?.(); },
     leave: () => listeners.window.pagehide?.(),
+    note: (label) => listeners.document['site:note']?.({ detail: label }),
+    // A click on a link, or on Clarity's copy button in a <pre> holding `pre`.
+    click: ({ href, pre } = {}) => listeners.document.click?.({ target: { closest: (sel) => (sel === 'a[href]' && href ? { href } : sel === '.code-copy-btn' && pre !== undefined ? { closest: () => ({ textContent: pre }) } : null) } }),
+    copy: (text) => { selection = text; listeners.document.copy?.(); },
   };
 }
 
@@ -96,4 +101,42 @@ test('at most twenty beacons per page load', async () => {
   const p = await page();
   for (let i = 0; i < 30; i++) { p.tick(1000); p.hide(); p.show(); }
   assert.equal(p.sent.length, 20);
+});
+
+test('events ride on the next beacon as labels, each once per page load', async () => {
+  const p = await page();
+  p.note('sim:trap-start'); p.note('sim:trap-start'); p.note('sim:trap-burst');
+  p.click({ href: 'https://arxiv.org/abs/2611.08902' });
+  p.click({ href: 'https://arxiv.org/pdf/2611.08902' });
+  p.click({ href: 'mailto:someone@example.edu' });
+  p.click({ href: 'https://akshatvalse.com/research' }); // within the site: nothing
+  p.click({ pre: '@misc{valse2026inside,\n  title = {x}\n}' });
+  p.click({ pre: 'git clone https://github.com/x/y.git' }); // a code block, not a citation
+  p.copy('reach me at someone@example.edu');
+  p.tick(12000); p.hide();
+  assert.deepEqual(p.sent[0].body.e, ['sim:trap-start', 'sim:trap-burst', 'out:arxiv', 'out:pdf', 'out:email', 'copy:citation', 'copy:email']);
+  const text = JSON.stringify(p.sent);
+  for (const leak of ['2611', 'example.edu', 'someone', 'valse2026', 'github']) assert.ok(!text.includes(leak), leak);
+  // Sent once: the next beacon carries only what is new.
+  p.show(); p.note('sim:trap-burst'); p.note('sim:trap-end'); p.tick(1000); p.hide();
+  assert.deepEqual(p.sent[1].body.e, ['sim:trap-end']);
+  p.show(); p.tick(1000); p.hide();
+  assert.equal('e' in p.sent[2].body, false, 'no events, no "e"');
+});
+
+test('a beacon carries at most sixteen events; the rest wait for the next one', async () => {
+  const p = await page();
+  for (let i = 0; i < 20; i++) p.note(`sim:x${i}`);
+  p.tick(1000); p.hide(); p.show(); p.tick(1000); p.hide();
+  assert.equal(p.sent[0].body.e.length, 16);
+  assert.equal(p.sent[1].body.e.length, 4);
+  assert.ok(JSON.stringify(p.sent[0].body).length <= 640, 'fits MAX_BODY');
+});
+
+test('no events are sent from an automated browser or with GPC', async () => {
+  for (const opts of [{ webdriver: true }, { gpc: true }]) {
+    const p = await page(opts);
+    p.note('sim:trap-start'); p.click({ href: 'https://arxiv.org/abs/1' }); p.tick(20000); p.hide();
+    assert.equal(p.sent.length, 0);
+  }
 });

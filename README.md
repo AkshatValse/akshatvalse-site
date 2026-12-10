@@ -133,12 +133,28 @@ Two layers, neither using cookies on readers:
   with the kind of automated fetch in `bot_kind` (`assistant`, `preview`,
   `search`, `ai-crawler`, `monitor`, `headless`, `script`) derived from the user
   agent and stored instead of it. A CV download is logged as a view of the PDF's
-  path. A read (table `reads`) is one beacon sent by `src/scripts/read-beacon.js`
-  when a page is hidden or left: the same network fields plus the visible time
-  and the deepest scroll, in buckets (`<10s`, `10-30s`, `30s-2m`, `2-5m`, `5-15m`,
-  `>15m`; quarters 1 to 4), never raw values. No IP addresses, user agents, full
-  referrers, query strings, cookies' contents or identifiers of a reader are
-  stored. Rows are deleted after 400 days (checked on about one write in fifty).
+  path. A view also holds the browser's primary language (`lang`: the first
+  subtag of `Accept-Language` if it is two letters, `ko` for `ko-KR,...`) and an
+  outreach tag (`ref`) from `?ref=`, kept only if it matches `REF_PATTERN`
+  (`^[a-z0-9-]{1,32}$`, so `?ref=talk` is stored as `talk`); any other value
+  and every other query parameter is dropped. Referrer labels name AI assistants
+  (`chatgpt`, `perplexity`, `claude`, `gemini`, `copilot`, ...) and research
+  sites, and keep a university's domain; labs and universities without `edu` or
+  `ac` in their domain are listed in `RESEARCH_DOMAINS`. A read (table `reads`)
+  is one beacon sent by `src/scripts/read-beacon.js` when a page is hidden or
+  left: the same network fields plus the visible time and the deepest scroll, in
+  buckets (`<10s`, `10-30s`, `30s-2m`, `2-5m`, `5-15m`, `>15m`; quarters 1 to 4),
+  never raw values. The same beacon carries events (table `events`, lists in
+  `analytics/events.js`), each a `kind` and a `label` from fixed lists and sent
+  once per page load: `sim` (a live figure started; for the trap figure also
+  `trap-burst`, `trap-cap`, `trap-end`, how far the replay got; figures report
+  through `src/scripts/note.js`), `out` (a link to another site, stored only as
+  `arxiv`, `pdf`, `github`, `scholar`, `linkedin`, `email` or `other`), `copy`
+  (`citation` for a BibTeX entry, `email`), and `section` (a section heading of
+  a paper page that came into view, by its id; only the ids listed in
+  `SECTIONS`). No IP addresses, user agents, full referrers, query strings
+  (but for a matching `ref`), link addresses, copied text, cookies' contents or
+  identifiers of a reader are stored. Rows are deleted after 400 days (checked on about one write in fifty).
   `analytics/visit.js` documents every field; the privacy note at `/privacy`
   (`src/pages/privacy.astro`, linked from the About page's footer) says the same
   in plain words. If you change what is stored, change those three together;
@@ -160,13 +176,19 @@ Automated clients are recorded, not blocked. A request with no `Accept-Language`
 is automated; so is one whose user agent claims Chrome or Edge 100 or later but
 that lacks `Sec-Fetch-Mode` or `Sec-CH-UA` (`headless`; Safari and Firefox are
 not held to this, and neither are iOS browsers or Android web views). The
-beacon script sends nothing when `navigator.webdriver` is true.
+beacon script sends nothing when `navigator.webdriver` is true. A network in
+`AUTOMATED_ASNS` (`analytics/visit.js`) is automated whatever its user agent
+says (`listed-network`): add one by number, only for the pattern of many page
+views and no reads, which `npm run visitors` lists. The report also counts old
+rows from those networks as automated.
 
 `npm run visitors` (or `npm run visitors -- 7` for a week) prints who has been
 reading what: reads (a page visible for 10 s or more), page loads with no
 beacon as a weaker line, relay and cloud networks apart, new networks since the
 last run, CV downloads, read-time buckets per page, how readers move between
-pages, and automated fetches by kind. `-- --edu` keeps university and research
+pages, outreach tags, browser languages, figure use, outbound links, copies,
+the paper sections reached, networks with many views and no reads, and
+automated fetches by kind. `-- --edu` keeps university and research
 networks; `-- --org "iowa state"` prints one network's page views in order, with
 read time and the page the reader came from. It needs `npx wrangler@4.159.0 login`
 once. It prints to the terminal only; never commit its output, never run it in
@@ -177,8 +199,9 @@ list of networks to highlight lives in `~/.config/akshatvalse/watchlist.txt`
 inside the repo. Open `https://akshatvalse.com/?nolog=1` once in each browser
 you use so your own visits are not counted (`?nolog=0` undoes it).
 
-Setup: the tables come from `migrations/0001_visits.sql` and
-`migrations/0002_reads_and_kinds.sql` (`npx wrangler@4.159.0 d1 execute
+Setup: the tables come from `migrations/0001_visits.sql`,
+`migrations/0002_reads_and_kinds.sql` and `migrations/0003_events_lang_ref.sql`
+(`npx wrangler@4.159.0 d1 execute
 akshatvalse-visits --remote --file migrations/000N_....sql`); apply a migration
 to the remote database before deploying the code that uses it. The database was
 created with `wrangler d1 create akshatvalse-visits` on 2026-11-11. The Pages

@@ -6,13 +6,23 @@
  * analytics/read.js). The total is cumulative, so a page that is hidden and
  * shown again sends a larger total each time.
  *
+ * The same beacon carries events, as "e": labels from the fixed lists in
+ * analytics/events.js, each sent once per page load. A live figure reports
+ * through note.js; this script itself notes a link followed to another site
+ * (by destination label, never the address), a copied BibTeX entry or email
+ * address (never the text), and the section headings of a paper page that came
+ * into view (by the heading's id).
+ *
  * It sends nothing from an automated browser (navigator.webdriver), nor when
  * the reader has Global Privacy Control or Do Not Track on; the server checks
  * those again, and the owner's opt-out cookie. No identifier is read, stored
  * or sent. Bundled by Astro, so the site's Content-Security-Policy holds.
  */
+import { outboundLabel, MAX_EVENTS } from '../../analytics/events.js';
+
 const nav = navigator;
 const MAX_SENDS = 20;
+const BIBTEX = /^\s*@\w+\s*\{/;
 
 if (!nav.webdriver && nav.globalPrivacyControl !== true && nav.doNotTrack !== '1' && typeof nav.sendBeacon === 'function'
   && /^(www\.)?akshatvalse\.com$/.test(location.hostname)) {
@@ -29,6 +39,38 @@ if (!nav.webdriver && nav.globalPrivacyControl !== true && nav.doNotTrack !== '1
   track();
   addEventListener('scroll', track, { passive: true });
 
+  const noted = new Set();
+  const pending = [];
+  const note = (e) => {
+    if (typeof e !== 'string' || noted.has(e) || noted.size >= 4 * MAX_EVENTS) return;
+    noted.add(e);
+    pending.push(e);
+  };
+  document.addEventListener('site:note', (ev) => note(ev.detail));
+  const onClick = (ev) => {
+    const t = ev.target;
+    const a = t?.closest?.('a[href]');
+    const out = a && outboundLabel(a.href, location.hostname);
+    if (out) note(`out:${out}`);
+    // Clarity's copy button on a code block that holds a BibTeX entry.
+    const pre = t?.closest?.('.code-copy-btn')?.closest('pre');
+    if (pre && BIBTEX.test(pre.textContent)) note('copy:citation');
+  };
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('auxclick', onClick, true);
+  document.addEventListener('copy', () => {
+    const sel = window.getSelection?.();
+    const text = String(sel ?? '');
+    if (BIBTEX.test(text) || sel?.anchorNode?.parentElement?.closest?.('#cite')) note('copy:citation');
+    else if (/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(text)) note('copy:email');
+  });
+  if (typeof IntersectionObserver === 'function') {
+    const io = new IntersectionObserver((entries) => {
+      for (const x of entries) if (x.isIntersecting) { note(`section:${x.target.id}`); io.unobserve(x.target); }
+    });
+    for (const h of document.querySelectorAll('.container.blog h2[id]')) io.observe(h);
+  }
+
   const flush = () => {
     if (since === null) return; // already sent for this stretch of visibility
     visibleMs += performance.now() - since;
@@ -36,11 +78,13 @@ if (!nav.webdriver && nav.globalPrivacyControl !== true && nav.doNotTrack !== '1
     track();
     if (sends >= MAX_SENDS) return;
     sends += 1;
-    nav.sendBeacon('/api/read', JSON.stringify({
+    const body = {
       p: location.pathname,
       t: Math.round(visibleMs / 1000),
       s: Math.round(deepest * 100) / 100,
-    }));
+    };
+    if (pending.length) body.e = pending.splice(0, MAX_EVENTS);
+    nav.sendBeacon('/api/read', JSON.stringify(body));
   };
 
   document.addEventListener('visibilitychange', () => {

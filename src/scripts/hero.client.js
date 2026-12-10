@@ -14,6 +14,7 @@
 
 import { HeroSim, HERO_DEFAULTS, tilesForAspect } from '../sim/hero.js';
 import { contourRGBA, rampTable, rampIndex } from '../sim/render.js';
+import { note } from './note.js';
 
 /** Simulated time per wall-clock second. Sets how fast hopping reads. */
 const SIM_SPEED = 0.8;
@@ -208,6 +209,7 @@ export function mountHero(root) {
 
   function start() {
     if (running || disposed || !sim || !built) return;
+    note('sim:hero-start');
     running = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);

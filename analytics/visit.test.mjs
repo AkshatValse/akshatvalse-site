@@ -6,6 +6,7 @@ import {
   shouldLog, isSpeculative, isBot, deviceOf, referrerLabel, cleanPath, hourOf, buildVisit, insertArgs,
   pruneBefore, RETENTION_DAYS, optOutRequest, isOptedOut, optOutCookie,
   isCvPath, startsAtZero, skipReason, botKind, claimsModernChromium, fromPathOf, shouldPrune, PRUNE_ONE_IN, INSERT_SQL,
+  languageOf, refOf, REF_PATTERN, AUTOMATED_ASNS,
 } from './visit.js';
 
 const SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
@@ -142,12 +143,14 @@ test('a row holds exactly the documented fields, at hour precision, and no ident
     device: 'mobile',
     bot: 0,
     bot_kind: null,
+    lang: 'en',
+    ref: null,
   });
   const text = JSON.stringify(v);
   for (const leak of ['utm_source', 'example.com', 'Ames', '42.0', 'iPhone', 'prefix+cache', ':04', ':05']) assert.ok(!text.includes(leak), leak);
-  assert.deepEqual(insertArgs(v), ['2026-11-10T15:00Z', '/research/inside-the-trap', 'US', 'Iowa State University', 2698, 'scholar.google', 'mobile', 0, null, null]);
-  assert.equal(insertArgs(v).length, 10, 'matches the ten placeholders of INSERT_SQL');
-  assert.equal((INSERT_SQL.match(/\?\d+/g) ?? []).length, 10);
+  assert.deepEqual(insertArgs(v), ['2026-11-10T15:00Z', '/research/inside-the-trap', 'US', 'Iowa State University', 2698, 'scholar.google', 'mobile', 0, null, null, 'en', null]);
+  assert.equal(insertArgs(v).length, 12, 'matches the twelve placeholders of INSERT_SQL');
+  assert.equal((INSERT_SQL.match(/\?\d+/g) ?? []).length, 12);
 });
 
 test('bot flag: automated beats prefetch', () => {
@@ -309,4 +312,56 @@ test('T8: pruning happens on about one write in fifty', () => {
   const rng = (() => { let x = 12345; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; })();
   for (let i = 0; i < 20000; i++) if (shouldPrune(rng)) n++;
   assert.ok(n > 250 && n < 550, `about 400 of 20000, got ${n}`);
+});
+
+test('language: the first subtag of the first Accept-Language entry, two letters or nothing', () => {
+  const cases = [
+    ['ko-KR,ko;q=0.9,en-US;q=0.8', 'ko'], ['en-US,en;q=0.9', 'en'], ['DE', 'de'], ['zh-Hant-TW', 'zh'], [' fr ; q=1', 'fr'],
+    ['fil-PH', null], ['*', null], ['', null], [null, null], [undefined, null], ['e1', null], ['x-klingon', null],
+    ['en-US,' + 'a'.repeat(5000), 'en'],
+  ];
+  for (const [h, want] of cases) assert.equal(languageOf(h), want, String(h));
+});
+
+test('ref: kept only when it matches the pattern; everything else is stripped', () => {
+  const q = (s) => new URL(`https://akshatvalse.com/research${s}`).searchParams;
+  assert.equal(String(REF_PATTERN), '/^[a-z0-9-]{1,32}$/');
+  for (const [s, want] of [
+    ['?ref=talk', 'talk'], ['?ref=icml-2027', 'icml-2027'], ['?ref=' + 'a'.repeat(32), 'a'.repeat(32)], ['?utm_source=x&ref=mail-1', 'mail-1'],
+    ['?ref=Talk', null], ['?ref=' + 'a'.repeat(33), null], ['?ref=', null], ['?ref=a%20b', null], ['?ref=a.b', null], ['?ref=a_b', null],
+    ['?ref=jane%40example.com', null], ['?ref=%E2%9C%93', null], ['', null], ['?nolog=1', null],
+  ]) assert.equal(refOf(q(s)), want, s);
+  const v = buildVisit({ url: 'https://akshatvalse.com/research?ref=talk&utm_source=newsletter&email=a@b.c', userAgent: SAFARI, acceptLanguage: 'ko-KR' }, new Date());
+  assert.equal(v.ref, 'talk');
+  assert.equal(v.lang, 'ko');
+  assert.equal(v.path, '/research');
+  for (const leak of ['newsletter', 'a@b.c', 'utm', 'KR']) assert.ok(!JSON.stringify(v).includes(leak), leak);
+  assert.equal(buildVisit({ url: 'https://akshatvalse.com/?ref=<script>', userAgent: SAFARI, acceptLanguage: 'en' }, new Date()).ref, null);
+});
+
+test('a network on the automated list is automated whatever its user agent; others are not', () => {
+  assert.ok(AUTOMATED_ASNS.has(132203));
+  const h = { userAgent: CHROME, acceptLanguage: 'en-US', secFetchMode: 'navigate', secChUa: '"Chromium";v="141"' };
+  assert.equal(botKind({ ...h, asn: 132203 }), 'listed-network');
+  assert.equal(botKind({ ...h, asn: 2698 }), null);
+  assert.equal(botKind({ ...h, asn: null }), null);
+  // A more specific kind from the user agent still wins.
+  assert.equal(botKind({ ...h, userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)', asn: 132203 }), 'search');
+  const v = buildVisit({ url: 'https://akshatvalse.com/', userAgent: CHROME, acceptLanguage: 'en', secFetchMode: 'navigate', secChUa: 'x', cf: { asn: 132203, asOrganization: '6 COLLYER QUAY' } }, new Date());
+  assert.equal(v.bot, 1);
+  assert.equal(v.bot_kind, 'listed-network');
+});
+
+test('referrer labels: AI assistants and research sites', () => {
+  for (const [ref, want] of [
+    ['https://chatgpt.com/', 'chatgpt'], ['https://chat.openai.com/c/1', 'chatgpt'], ['android-app://com.openai.chat/', 'chatgpt'],
+    ['https://www.perplexity.ai/search/x', 'perplexity'], ['https://claude.ai/chat/1', 'claude'],
+    ['https://gemini.google.com/app/1', 'gemini'], ['https://copilot.microsoft.com/chats/1', 'copilot'], ['https://m365copilot.com/', 'copilot'],
+    ['https://chat.deepseek.com/', 'deepseek'], ['https://notebooklm.google.com/', 'notebooklm'], ['https://www.google.com/', 'google'],
+    ['https://www.alphaxiv.org/abs/1', 'arxiv'], ['https://huggingface.co/papers/1', 'hugging face'], ['https://dblp.org/pid/1', 'dblp'],
+    ['https://dl.acm.org/doi/1', 'acm'], ['https://ieeexplore.ieee.org/x', 'ieee'], ['https://openreview.net/forum?id=1', 'openreview'],
+    ['https://inf.ethz.ch/people/x', 'ethz.ch'], ['https://www.mpi-inf.mpg.de/x', 'mpg.de'], ['https://cs.utoronto.ca/~x', 'utoronto.ca'],
+    ['https://www.anl.gov/', 'anl.gov'], ['https://cs.stanford.edu/x', 'stanford.edu'], ['https://www.cl.cam.ac.uk/', 'cam.ac.uk'],
+    ['https://notethz.ch/', 'other'], ['https://ethz.ch.evil.example/', 'other'], ['https://example.gov/', 'other'],
+  ]) assert.equal(referrerLabel(ref), want, ref);
 });
