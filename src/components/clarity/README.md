@@ -47,12 +47,13 @@ section 1; use those classes and add no new card, badge or shadow designs.
   `.page-title > h1.title + p…` (an intro paragraph, with links).
 - **Section titles**: `.section-title > h2`, uppercase and letter-spaced
   (for example "SELECTED PUBLICATIONS").
-- **Project grid** (Research): `.project-grid`, three columns on desktop, two
-  on tablets, one on phones. Each cell is
-  `<div>` > `a.project-cover[style=<p.frame>] > img` (the 3:4 artwork at
-  `/research/<slug>/cover-art.svg`, inset at 80% width in a tall 4:5 frame)
-  `+ .project-info > p.badge` (the uppercase stage label) `+ h2 > a` (bold
-  short title) `+ p` (the one-line subtitle). `ProjectTile.astro` renders it.
+- **Project index** (Research): `ol.idx`, one ruled `li.idx-row` per
+  project: `a.idx-link` > `.idx-num`, `.idx-text > h3.idx-title + .idx-sub`,
+  `.idx-badge` (the uppercase stage label) and `.idx-art[style=<p.frame>] > img`
+  (the 3:4 artwork at `/research/<slug>/cover-art.svg`, inset at 80% width in a
+  small 4:5 frame; it carries the view transition name). A larger decorative
+  copy, `.idx-preview`, follows the mouse over the hovered row.
+  `ProjectIndex.astro` renders it.
 - **Publications**: `.paper-list > hr`, then one `.paper-row` per paper:
   `.venue > p` (bold venue as written, e.g. "arXiv 2026") and
   `.paper > p` (title, superscript links `<sup>[Paper]</sup>`, `<br>`, the

@@ -1,12 +1,11 @@
 ---
 /**
- * Research, laid out as shikun.io's Projects page: a plain title page, a grid
- * of tall covers in each project's signature colour, then the publications.
+ * Research: a plain title page, an index of the projects (one row each, the
+ * artwork in its signature colour), then the publications.
  */
 import Base from '../layouts/Base.astro';
-import ProjectTile from '../components/ProjectTile.astro';
+import ProjectIndex from '../components/ProjectIndex.astro';
 import PaperList from '../components/PaperList.astro';
-import { PROJECTS } from '../data/projects';
 ---
 
 <Base
@@ -35,10 +34,11 @@ import { PROJECTS } from '../data/projects';
     </div>
   </div>
 
-  <div class="container listing">
-    <div class="project-grid">
-      {PROJECTS.map((p) => <ProjectTile project={p} />)}
+  <div class="container listing" id="projects">
+    <div class="section-title">
+      <h2>Projects</h2>
     </div>
+    <ProjectIndex />
   </div>
 
   <div class="container listing" id="publications">

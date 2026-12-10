@@ -179,22 +179,48 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 @media screen and (min-width: 1200px) { h2.section-heading { font-size: 26px; } }
 @media screen and (min-width: 1600px) { h2.section-heading { font-size: 30px; padding: 1.75vh 0; } }
 
-/* Project grid: tall covers on a signature colour, title and subtitle below. */
-.project-grid { display: grid; grid-template-columns: 1fr; column-gap: 2.5vw; row-gap: 1em; padding-top: 1em; }
-@media screen and (min-width: 600px) { .project-grid { grid-template-columns: 1fr 1fr; column-gap: 4vw; } }
-@media screen and (min-width: 992px) { .project-grid { grid-template-columns: repeat(3, 1fr); column-gap: 2.5vw; } }
-.project-cover {
-  display: block; position: relative; padding-top: 125%; overflow: hidden;
-  transition: box-shadow 0.6s ease-in-out, transform 0.6s ease-in-out;
+/* Project index (ProjectIndex.astro): one ruled row per project, its artwork
+   in a small frame of the project's colour at the end; with a mouse, a larger
+   copy follows the pointer over the hovered row. */
+.idx { list-style: none; margin: 0; padding: 1em 0 0; border-top: 1px solid rgba(0, 0, 0, 0.5); overflow-x: clip; }
+.idx-row { position: relative; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
+.idx-link {
+  display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 4.2em; grid-template-areas: 'num text art' '. badge art';
+  column-gap: 1em; row-gap: 0.35em; align-items: center; padding: 1.1em 0; text-decoration: none; color: inherit;
 }
-.project-cover img { position: absolute; left: 10%; top: 50%; width: 80%; height: auto; transform: translateY(-50%); margin: 0; }
-.project-cover:hover, .project-cover:focus-visible { box-shadow: 0 0 40px 10px rgba(0, 0, 0, 0.15); transform: scale(1.01); }
-.project-info { padding: 10px 0 25px; }
-.project-info h2 { padding: 0; font-size: 17px; line-height: 1.4; }
-.project-info h2 a { text-decoration: none; font-weight: 700; }
-.project-info h2 a:hover { text-decoration: underline; }
-.project-info p.badge { letter-spacing: 1px; text-transform: uppercase; font-weight: 600; font-size: 11px; line-height: 1.4; color: #666667; padding: 0 0 2px; }
-.project-info p:not(.badge) { font-size: 15px; font-weight: 500; line-height: 1.25; }
+.idx-num { grid-area: num; align-self: start; padding-top: 0.35em; font-family: 'Fira Code', monospace; font-size: 12px; color: #666667; font-variant-numeric: tabular-nums; }
+.idx-text { grid-area: text; display: grid; gap: 0.25em; }
+.idx-title { padding: 0; font-weight: 600; font-size: 20px; line-height: 1.2; letter-spacing: -0.015em; }
+.idx-sub { font-size: 15px; line-height: 1.35; color: #666667; }
+.idx-badge { grid-area: badge; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; font-size: 11px; line-height: 1.4; color: #666667; }
+.idx-art { display: block; position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; }
+.idx-link .idx-art { grid-area: art; }
+.idx-art img { position: absolute; left: 10%; top: 50%; width: 80%; height: auto; transform: translateY(-50%); margin: 0; }
+.idx-preview { display: none; }
+@media screen and (min-width: 770px) {
+  .idx-link { grid-template-columns: 3.5em minmax(0, 1fr) 13em 4.6em; grid-template-areas: 'num text badge art'; column-gap: 2vw; padding: 1.4em 0; }
+  .idx-num { align-self: center; padding: 0; }
+  .idx-title { font-size: clamp(22px, 2.1vw, 30px); }
+  .idx-text { gap: 0.35em; }
+}
+/* Hover and focus: the title steps in, the thumbnail lifts, the other rows recede. */
+.idx-title, .idx-link .idx-art { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.3s ease; }
+.idx-link:hover .idx-title, .idx-link:focus-visible .idx-title { transform: translateX(0.35em); }
+.idx-link:hover .idx-art, .idx-link:focus-visible .idx-art { transform: translateY(-3px) scale(1.06); }
+@media (hover: hover) and (pointer: fine) {
+  .idx:has(.idx-link:hover) .idx-link:not(:hover) .idx-title { color: #666667; }
+  .idx-preview {
+    display: block; position: absolute; z-index: 5; left: var(--px, 62%); top: var(--py, 50%); width: 13.5em;
+    border-radius: var(--radius); pointer-events: none; opacity: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+    transform: translate(1.5em, -50%) scale(0.9) rotate(-2deg);
+    transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.12s linear, top 0.12s linear;
+  }
+  .idx-row:hover .idx-preview, .idx-row:focus-within .idx-preview { opacity: 1; transform: translate(1.5em, -50%) scale(1) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idx-title, .idx-link .idx-art, .idx-preview { transition: none !important; }
+  .idx-link:hover .idx-title, .idx-link:focus-visible .idx-title { transform: none; }
+}
 
 /* Publication list: venue left, title, links and authors right, ruled. */
 .paper-list { padding-bottom: 4vh; }
@@ -534,14 +560,18 @@ div.container.blog img { height: auto; }
   .skip-link { background: var(--ink); color: #000; }
 
   /* Listings, About, CV */
-  .project-info p.badge, .paper-row .paper .status,
+  .paper-row .paper .status,
   .about-body .entry-head .when, .about-body .meta { color: var(--ink-2); }
   /* #first-content: outranks the CV page's own scoped entry-head colour */
   #first-content .about-body .entry-head, #first-content .about-body .entry-head * { color: var(--ink); }
   #first-content .about-body .entry-head .when { color: var(--ink-2); }
   .paper-list hr { border-top-color: rgba(255, 255, 255, 0.45); }
   .paper-row { border-bottom-color: rgba(255, 255, 255, 0.12); }
-  .project-cover:hover, .project-cover:focus-visible { box-shadow: 0 0 40px 6px rgba(255, 255, 255, 0.08); }
+  .idx { border-top-color: rgba(255, 255, 255, 0.45); }
+  .idx-row { border-bottom-color: rgba(255, 255, 255, 0.12); }
+  .idx-num, .idx-sub, .idx-badge { color: var(--ink-2); }
+  .idx:has(.idx-link:hover) .idx-link:not(:hover) .idx-title { color: var(--ink-2); }
+  .idx-preview { box-shadow: 0 18px 60px rgba(0, 0, 0, 0.9), 0 0 0 1px var(--rule); }
   .figure-caption { color: var(--ink); }
   .legend-ramp { outline-color: var(--rule-strong); }
 
@@ -553,16 +583,16 @@ div.container.blog img { height: auto; }
      colours, hence !important here. */
   div.container.blog#first-content, div.container.blog#first-content[data-theme] { background: #000 !important; }
   div.container.blog#first-content .blog-cover img.background { opacity: 0.22; }
-  .project-cover[data-theme='kaleido'] {
+  .idx-art[data-theme='kaleido'] {
     background:
       radial-gradient(90% 90% at 20% 10%, rgba(225, 196, 244, 0.20), transparent 65%),
       radial-gradient(90% 90% at 85% 90%, rgba(95, 169, 212, 0.24), transparent 65%),
       #0a0c10 !important;
   }
-  .project-cover[data-theme='vsl'] { background: #1e2023 !important; }
+  .idx-art[data-theme='vsl'] { background: #1e2023 !important; }
   /* The pastel artwork would glare on black: a little darker and a little
      less saturated, contrast kept so it does not go muddy. Dark scheme only. */
-  .project-cover img, .blog-cover img.foreground, .idx-art img { filter: brightness(0.84) saturate(0.8) contrast(1.04); }
+  .blog-cover img.foreground, .idx-art img { filter: brightness(0.84) saturate(0.8) contrast(1.04); }
   div.container.blog#first-content[data-theme] div.blog-title:not(.white) *,
   div.container.blog#first-content[data-theme] div.blog-title:not(.white) .blog-intro .info p { color: var(--ink); }
   div.container.blog#first-content[data-theme] div.blog-title:not(.white) .button {
@@ -590,7 +620,7 @@ div.container.blog img { height: auto; }
    6. Research tile to project page: the artwork morphs across the navigation
 
    Cross-document View Transitions, CSS only. Each project's artwork carries
-   view-transition-name art-<slug> on its Research tile (ProjectTile.astro)
+   view-transition-name art-<slug> on its Research index row (ProjectIndex.astro)
    and on its page's title band (TitleBand.astro), so Chrome and Safari morph
    one into the other, forward and Back; the rest of the page fades out
    fast and the new page fades in after it.

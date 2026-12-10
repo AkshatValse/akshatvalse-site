@@ -18,7 +18,7 @@ interface Props {
   theme?: string;
   /** Image cover: the foreground over its own 24px-blurred copy, as in Clarity. */
   cover?: { src: string; srcSmall?: string; alt: string; width?: number; height?: number; portrait?: boolean };
-  /** view-transition-name of the cover artwork, matching the Research tile it opens from (global.css, section 6). */
+  /** view-transition-name of the cover artwork, matching the Research index row it opens from (global.css, section 6). */
   artName?: string;
 }
 const { background = '#E0E4E6', bandStyle, white = false, theme, cover, artName } = Astro.props;

@@ -1,0 +1,55 @@
+---
+/**
+ * The Research index: one full-width row per project (number, title,
+ * subtitle, stage), with its artwork in a small frame of the project's colour
+ * at the end of the row. That thumbnail carries view-transition-name
+ * art-<slug>, the one element on the page that does, so it morphs into the
+ * project page's cover and back (global.css, section 6).
+ *
+ * With a mouse, hovering or focusing a row also shows a larger copy of the
+ * artwork; the script below moves it with the pointer. The copy is decorative
+ * (aria-hidden, no transition name). Touch and keyboard use the rows as plain
+ * links; nothing depends on the hover.
+ */
+import { PROJECTS } from '../data/projects';
+---
+
+<ol class="idx">
+  {PROJECTS.map((p, i) => (
+    <li class="idx-row">
+      <a class="idx-link" href={`/research/${p.slug}`}>
+        <span class="idx-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+        <div class="idx-text">
+          <h3 class="idx-title">{p.short}</h3>
+          <span class="idx-sub">{p.subtitle}</span>
+        </div>
+        <span class="idx-badge">{p.badge}</span>
+        <span class="idx-art" data-theme={p.theme} style={p.frame}>
+          <img style={`view-transition-name: art-${p.slug}`} src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" />
+        </span>
+      </a>
+      <span class="idx-preview idx-art" data-theme={p.theme} style={p.frame} aria-hidden="true">
+        <img src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" />
+      </span>
+    </li>
+  ))}
+</ol>
+
+<script>
+  // The preview follows the pointer within its row (mouse only, motion allowed).
+  const list = document.querySelector('.idx');
+  if (list && matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let raf = 0, ev: PointerEvent;
+    list.addEventListener('pointermove', (e) => {
+      ev = e as PointerEvent;
+      raf ||= requestAnimationFrame(() => {
+        raf = 0;
+        const row = (ev.target as Element).closest<HTMLElement>('.idx-row');
+        if (!row) return;
+        const r = row.getBoundingClientRect();
+        row.style.setProperty('--px', `${ev.clientX - r.left}px`);
+        row.style.setProperty('--py', `${ev.clientY - r.top}px`);
+      });
+    });
+  }
+</script>
