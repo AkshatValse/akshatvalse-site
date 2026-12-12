@@ -4,7 +4,8 @@
  *   title page (#first-content on the project's signature colour, as shikun.io's
  *   project pages: title, authors, affiliation, abstract, link
  *   buttons, venue line, cover), then the page's own Clarity containers, then
- *   previous / next. Clarity's navbar.js builds the floating table of
+ *   previous / next. A finished project (projects.ts, `dated`) opens with one
+ *   neutral dated line above its title. Clarity's navbar.js builds the floating table of
  *   contents from the h1/h2 headings inside `container blog main` divs.
  */
 import Base from './Base.astro';
@@ -59,6 +60,7 @@ const { prev, next } = neighbours(slug);
     white={p.ink === 'light'}
     cover={{ src: p.art, srcDark: p.artDark, alt: p.artAlt, width: 1200, height: 1600 }}
   >
+    {p.dated && <p class="dated-note">{p.dated}</p>}
     <h1 class="title">{title ?? p.title}</h1>
     <p class="author">{authors}</p>
     <p class="author" style="padding-top: 0px;"><Fragment set:html={affiliation} /></p>

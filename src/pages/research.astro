@@ -6,30 +6,33 @@
 import Base from '../layouts/Base.astro';
 import ProjectIndex from '../components/ProjectIndex.astro';
 import PaperList from '../components/PaperList.astro';
+import OtherWork from '../components/OtherWork.astro';
+import { PAST, COURSE } from '../data/projects';
 ---
 
 <Base
   pageType="CollectionPage"
   title="Research · Akshat Valse"
   breadcrumbs={[{ name: 'Research', path: '/research' }]}
-  description="Akshat Valse's research: LLM serving and prefix caching, Langevin sampling, rare events in queues, neural PDE solvers, forecast calibration, LLM agents."
+  description="Akshat Valse's research: prefix-cache collapse in LLM agent serving, Langevin sampling, and the stability of neural PDE solvers; earlier research and course projects."
 >
   <div class="container page" id="first-content">
     <div class="page-title">
       <h1 class="title">Research</h1>
       <p>
         My research uses probability and numerical analysis to study how machine learning systems
-        behave. These are six projects with faculty in Computer Science and Mathematics at Iowa
+        behave. I am working on three projects with faculty in Computer Science and Mathematics at Iowa
         State. The first to reach a preprint is <a href="/research/inside-the-trap"><em>Inside the
         Trap</em></a>, written with Ali Jannesari. It explains why an LLM serving engine can stay
         stuck after a burst of agent traffic, even at a load it handled before, and how a session
-        cap gets it out. The other five look at Langevin samplers, rare events in load-balancing
-        queues, the stability of neural PDE solvers, forecast calibration and the reliability of
-        LLM agents.
+        cap gets it out. The other two look at Langevin samplers, with David Herzog, and at the
+        stability of neural PDE solvers, with Jue Yan.
       </p>
       <p>
-        The preprint and the three manuscripts are listed at the
-        <a href="#publications">bottom of this page</a>.
+        Finished work follows, by its dates: <a href="#earlier-research">earlier research</a> on
+        rare events in queues, and two Fall 2026 <a href="#course-projects">course projects</a>
+        with what each found. The preprint and the manuscripts are under
+        <a href="#publications">Publications</a>.
       </p>
     </div>
   </div>
@@ -39,6 +42,20 @@ import PaperList from '../components/PaperList.astro';
       <h2>Projects</h2>
     </div>
     <ProjectIndex />
+  </div>
+
+  <div class="container listing" id="earlier-research">
+    <div class="section-title">
+      <h2>Earlier research</h2>
+    </div>
+    <OtherWork projects={PAST} />
+  </div>
+
+  <div class="container listing" id="course-projects">
+    <div class="section-title">
+      <h2>Course projects</h2>
+    </div>
+    <OtherWork projects={COURSE} />
   </div>
 
   <div class="container listing" id="publications">
@@ -52,6 +69,6 @@ import PaperList from '../components/PaperList.astro';
 <style>
   /* On phones the bar is fixed, so keep the section title clear of it when jumped to. */
   @media screen and (max-width: 769px) {
-    #publications { scroll-margin-top: 60px; }
+    #publications, #earlier-research, #course-projects { scroll-margin-top: 60px; }
   }
 </style>

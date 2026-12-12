@@ -1,0 +1,24 @@
+---
+/**
+ * Finished work, at the foot of the home page and of Research: a ruled list of
+ * projects, each with its dates on the left and, on the right, its name (a link
+ * to its page, which stays live) over one past-tense line on what was built
+ * and found. Used twice: earlier research, and course projects.
+ */
+import type { Project } from '../data/projects';
+
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+---
+
+<ul class="other">
+  {projects.map((p) => (
+    <li>
+      <span class="other-when">{p.dates}</span>
+      <span class="other-body">
+        <a class="other-name" href={`/research/${p.slug}`}>{p.short}: {p.subtitle}</a>
+        <span class="other-line" set:html={p.statusLine} />
+      </span>
+    </li>
+  ))}
+</ul>

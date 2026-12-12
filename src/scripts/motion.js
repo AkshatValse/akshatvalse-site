@@ -30,6 +30,12 @@ function revealOnView(els, threshold, prepare) {
 //    live figures fade in from CSS alone, when their script un-hides them).
 revealOnView(document.querySelectorAll('.widget-plot'), 0.25);
 
+// 1b. Listing rows (the project index, finished work, the publication list)
+//     rise in as they arrive, each a beat after the one before it in its list.
+revealOnView(document.querySelectorAll('.idx-row, .other li, .paper-row'), 0.15, (el) => {
+  el.style.setProperty('--rv-i', String(Math.min([...el.parentElement.children].indexOf(el), 5)));
+});
+
 // 2. Equations draw in. KaTeX (rendered at build time) breaks a display
 //    equation into .base boxes at its relations and binary operators: those are
 //    the terms, and each takes its place in turn. The MathML copy that screen

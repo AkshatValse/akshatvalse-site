@@ -40,13 +40,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../public/research');
 
-const GROUND = { lo: 0.05, span: 1.5, gamma: 1.2, max: 0.38 };
+const GROUND = { lo: 0.085, span: 1.5, gamma: 1.2, max: 0.4 };
 /** Field chroma is lifted a little so the deep colours read rich, and capped so none turns neon. */
 const FIELD_CHROMA = 1.15, FIELD_CHROMA_MAX = 0.12;
 /** The tint of a neutral field colour: indigo, hue 278 degrees. */
 const TINT = { h: 278, C: 0.032 };
 /** The vignette: clear to `r0` of the half-diagonal, then to `a` black at the corners. */
-const VIGNETTE = { r0: 0.5, a: 0.7 };
+const VIGNETTE = { r0: 0.55, a: 0.5 };
 
 const ground = { role: 'ground' }, motif = { role: 'motif' };
 const sink = (k) => ({ role: 'sink', k });
@@ -62,7 +62,7 @@ export const DARK_ART = {
   // Bars: the purple sky sinks, the peach bars keep their light.
   'neural-pde-stability': { pivot: 0.6, above: motif, below: sink(0.55) },
   // Stairs: wall and steps sink, the blue steps above the line and the line keep their light.
-  'online-calibration':   { ids: { ground: sink(0.42), stair: sink(0.33) }, rest: { role: 'motif', k: 0.94 } },
+  'online-calibration':   { ids: { ground: sink(0.5), stair: sink(0.52) }, rest: { role: 'motif', k: 0.94 } },
   // Arcs: the pink-to-violet field and the halo go to night, the arcs keep their light.
   'agent-reliability':    { neutral: { maxC: 0.02, role: 'ground' }, ids: { bg: ground, halo: ground }, rest: motif },
 };

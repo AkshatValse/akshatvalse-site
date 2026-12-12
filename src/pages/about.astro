@@ -16,7 +16,7 @@ import { NEWS, AWARDS } from '../data/home';
 
 const title = 'About · Akshat Valse';
 const description =
-  'Akshat Valse, Iowa State Honors undergraduate and private pilot: background, six research projects on probability for ML systems, flying, news and awards.';
+  'Akshat Valse, Iowa State Honors undergraduate and private pilot: background, research on probability for ML systems, flying, news and awards.';
 
 /** "B.S. Statistics" etc.; a no-break space keeps each degree's letters with its subject. */
 const degrees = PROFILE.degrees.split(' · ').map((d) => d.replace(/^(B\.[AS]\.) /, '$1 '));
@@ -25,29 +25,22 @@ const degreeList = `${degrees.slice(0, -1).join(', ')} and ${degrees[degrees.len
 const LANGEVIN_REPO = 'https://github.com/AkshatValse/langevin-samplers';
 
 /**
- * The six projects in three groups. Each sentence starts with the project's pill;
- * `html` is the rest of it. Statuses are the owner's (Nov. 2026), as in PROJECTS.
+ * The projects in three groups, as on the home page and Research (Dec. 2026):
+ * the three current ones, earlier research, and course projects (past tense).
+ * Each sentence starts with the project's pill; `html` is the rest of it.
+ * Statuses are the owner's, as in PROJECTS.
  */
 const THEMES: { name: string; items: { slug: string; html: string }[] }[] = [
   {
-    name: 'LLM serving and agents',
+    name: 'Current work',
     items: [
       {
         slug: 'inside-the-trap',
-        html: `, my preprint with Ali Jannesari in the <a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a> (<a href="${ARXIV_TRAP}">arXiv:2611.08902</a>), explains why a burst of agent traffic can leave an LLM serving engine stuck at a load it handled before, and how a session cap gets it out.`,
+        html: `, my preprint with Ali Jannesari in the <a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a> (<a href="${ARXIV_TRAP}">arXiv:2611.08902</a>), explains why a burst of agent traffic can leave an LLM serving engine stuck at a load it handled before, and how a session cap gets it out. An extended paper is in preparation for submission.`,
       },
-      {
-        slug: 'agent-reliability',
-        html: ', advised by Yang Li, asks when restarting a stalled agent is worth more than waiting, and how to estimate the probability of a failure too rare for direct simulation to reach. It is in experimentation and development.',
-      },
-    ],
-  },
-  {
-    name: 'Sampling and numerical analysis',
-    items: [
       {
         slug: 'langevin',
-        html: `, with Dr. David Herzog, checks Langevin samplers against answers known in closed form; that part of the project and its <a href="${LANGEVIN_REPO}">code</a> are public. A manuscript with him on transport-coefficient estimation for molecular systems is drafted and in his review.`,
+        html: `, with Dr. David Herzog, checks Langevin samplers against answers known in closed form; that part of the project and its <a href="${LANGEVIN_REPO}">code</a> are public. A manuscript with him and coauthors is in preparation.`,
       },
       {
         slug: 'neural-pde-stability',
@@ -56,15 +49,24 @@ const THEMES: { name: string; items: { slug: string; html: string }[] }[] = [
     ],
   },
   {
-    name: 'Rare events and uncertainty',
+    name: 'Earlier research',
     items: [
       {
         slug: 'large-deviations',
-        html: ', with Ruoyu Wu, uses large-deviation theory to guide importance sampling for rare events in randomized load balancing (the mean-field join-the-shortest-queue model), such as a queue climbing to a high level within a time window. It is paused during my advisor’s sabbatical.',
+        html: ' (Nov. 2024 – 2026), with Ruoyu Wu, used large-deviation theory to guide importance sampling for rare events in randomized load balancing (the mean-field join-the-shortest-queue model).',
+      },
+    ],
+  },
+  {
+    name: 'Course projects, Fall 2026',
+    items: [
+      {
+        slug: 'agent-reliability',
+        html: ' (COMS 6720, supervised by Yang Li) asked when restarting a stalled agent is worth more than waiting. I proved that success curves pooled across tasks cannot answer it, and within tasks continuing usually beat restarting.',
       },
       {
         slug: 'online-calibration',
-        html: ', advised by Hongyang Gao, is about volatility forecasts. A forecast of a cumulative quantity is scored when its horizon ends, yet a miss can become certain before then; I am developing a calibration method that uses this early, one-sided feedback. The project is in its experimentation and development phase.',
+        html: ' (COMS 6730, advised by Hongyang Gao) built a calibrator for volatility forecasts that uses misses which become certain before the horizon ends. It helped in simulation; on 2023 data no effect passed the registered correction.',
       },
     ],
   },
@@ -107,8 +109,8 @@ const themes = THEMES.map((t) => ({ ...t, items: t.items.map((i) => ({ p: bySlug
       <div class="about-body">
         <p>
           My research uses probability and numerical analysis to study how machine learning systems
-          behave. I work on six projects with six advisors in Computer Science and Mathematics at Iowa
-          State, and they fall into three groups.
+          behave. I am working on three projects with faculty in Computer Science and Mathematics at Iowa
+          State. Earlier research and two Fall 2026 course projects follow the current work.
         </p>
         <ul>
           {themes.map((t) => (

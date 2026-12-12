@@ -1,7 +1,7 @@
 ---
 /**
- * The Research index: one full-width row per project (number, title,
- * subtitle, stage), with its artwork in a small frame of the project's colour
+ * The project index (home page and Research): one full-width row per current
+ * project (number, title, subtitle, a plain status line, stage), with its artwork in a small frame of the project's colour
  * at the end of the row. That thumbnail carries view-transition-name
  * art-<slug>, the one element on the page that does, so it morphs into the
  * project page's cover and back (global.css, section 6).
@@ -14,17 +14,24 @@
  * is on the project's page). Touch screens never show it; touch and keyboard
  * use the rows as plain links, and nothing depends on the hover.
  */
-import { PROJECTS } from '../data/projects';
+import { CURRENT, type Project } from '../data/projects';
+
+interface Props {
+  /** The projects to list: the three current ones unless told otherwise. */
+  projects?: Project[];
+}
+const { projects = CURRENT } = Astro.props;
 ---
 
 <ol class="idx">
-  {PROJECTS.map((p, i) => (
+  {projects.map((p, i) => (
     <li class="idx-row">
       <a class="idx-link" href={`/research/${p.slug}`}>
         <span class="idx-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
         <div class="idx-text">
           <h3 class="idx-title">{p.short}</h3>
           <span class="idx-sub">{p.subtitle}</span>
+          <span class="idx-status" set:html={p.statusLine} />
         </div>
         <span class="idx-badge">{p.badge}</span>
         <span class="idx-art" data-theme={p.theme} style={p.frame}>

@@ -1,7 +1,8 @@
 ---
 /**
  * Online calibration with early, one-sided feedback (Hongyang Gao, Computer
- * Science). The project is in experimentation and development, so this page
+ * Science). A Fall 2026 course project (COMS 6730), finished in Dec. 2026;
+ * what it found is in its own section. The rest of the page
  * describes the problem and what we are doing at the CV's level of detail, in
  * shikun.io's order: Introduction, the observation structure (formalized),
  * a classical toy with an exact reference, Experiments (what is built and in
@@ -21,8 +22,8 @@ const ABSTRACT =
   'We study online calibration of risk forecasts for a cumulative quantity, such as the realized variance of an ' +
   'asset over the next six or twenty-four hours. Such forecasts are usually scored when the horizon ends, yet the ' +
   'target’s increments are non-negative: once its running sum crosses the issued upper bound, the miss is ' +
-  'certain, while coverage is only confirmed at the end. We are developing a model-agnostic calibration method ' +
-  'for quantile forecasts that uses this early, one-sided feedback.';
+  'certain, while coverage is only confirmed at the end. This course project built a model-agnostic calibration method ' +
+  'for quantile forecasts that uses this early, one-sided feedback. Its results are summarized below.';
 
 /** χ² toy, α = 0.1: exact closed-form values (toy values, not project results). */
 const REFERENCE = [
@@ -44,12 +45,12 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
 
 <ProjectLayout
   slug="online-calibration"
-  description="Calibrating volatility forecasts when a miss becomes certain before the horizon ends: a model-agnostic method that uses early, one-sided feedback."
+  description="Calibrating volatility forecasts when a miss is certain before the horizon ends. A Fall 2026 course project: what it built and found."
   authors="by Akshat Valse"
   affiliation="Advised by Hongyang Gao, Department of Computer Science, Iowa State University"
   abstract={ABSTRACT}
   buttons={[{ label: 'Overview', href: OVERVIEW, icon: 'github' }]}
-  info="In Experimentation and Development"
+  info="Course Project · Fall 2026"
 >
   <!-- ======================================================= Introduction -->
   <Container first>
@@ -117,10 +118,10 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
 
   <Container>
     <p class="text">
-      We are developing a model-agnostic calibration method for quantile forecasts
+      The project built a model-agnostic calibration method for quantile forecasts
       of a cumulative target that uses this early, one-sided feedback instead of waiting for each
       horizon to end. Model-agnostic means that it does not depend on which forecaster issues the
-      bounds. Theory and experiments are both in progress.
+      bounds. The <a href="#final-results">results</a> are below.
     </p>
   </Container>
 
@@ -311,8 +312,7 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
     <p class="text">
       Our evaluation asks whether acting on early misses lets a calibrator respond to a volatility
       shift sooner than delayed-feedback conformal baselines, <em>without</em> systematically
-      widening its bounds the rest of the time. The question is open, and nothing on this page
-      answers it. For this evaluation we have built:
+      widening its bounds the rest of the time. For this evaluation we built:
     </p>
     <ul>
       <li><p class="text"><b>Data:</b> a leakage-audited pipeline with a sealed test set.</p></li>
@@ -322,19 +322,42 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
         temporal convolutional network.
       </p></li>
     </ul>
-    <p class="text">
-      The main simulation study and the real-data evaluation are still in progress.
-    </p>
   </Container>
 
   <!-- ============================================================= Status -->
   <Container>
-    <h1>Status</h1>
+    <h1 id="final-results">Results</h1>
     <p class="text">
-      The project is in its experimentation and development phase. The method’s construction, the
-      theory and all results are held back until publication, together with the code, proofs,
-      experiment logs and write-ups. Nothing on this page is a result of the project: the figures
-      and the toy describe the observation structure only, with every bound held fixed.
+      This was my Fall 2026 course project for Advanced Topics in Machine Learning (COMS 6730). It
+      finished in December 2026 with the report <em>Early Feedback for Adaptive Neural Volatility
+      Forecasting</em>. The numbers below are from that report. The figures and the toy above describe the observation structure only, with every
+      bound held fixed; they are not project results.
+    </p>
+    <ul>
+      <li><p class="text">
+        <b>Theory.</b> Crediting a miss the moment it is certain keeps the coverage bound of
+        delayed-feedback calibration.
+      </p></li>
+      <li><p class="text">
+        <b>Simulation.</b> Against a matched twin without early information, early feedback removed
+        0.48 excess misses per upward volatility shift at 6 hours and 1.66 at 24 hours (90% level),
+        in all five seeds, for about 3% wider bounds.
+      </p></li>
+      <li><p class="text">
+        <b>Real data (Bitcoin and Ether, 2023, a development year).</b> The early signal is common:
+        98% of 6-hour misses were known before the horizon ended. Misses after upward shifts were
+        no more than the twin’s in every 24-hour cell, but no effect passed the registered Holm
+        correction over 12 tests, and the overall quantile score was about the same (0.2% average
+        change).
+      </p></li>
+      <li><p class="text">
+        <b>Not shown.</b> The held-out 2024–2025 test period was not run. The report does not claim
+        a better calibrator than existing delayed-feedback methods, and with 18 event clusters the
+        registered test was underpowered at 6 hours.
+      </p></li>
+    </ul>
+    <p class="text">
+      The report, code and experiment logs are not public.
     </p>
     <p class="text">
       <a href={OVERVIEW} class="button icon">Public overview <Icon name="github" /></a>

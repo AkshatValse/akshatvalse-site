@@ -1,7 +1,7 @@
 ---
 /**
- * Agent Reliability (advisor: Yang Li). In experimentation and development;
- * approach and results held back until publication.
+ * Agent Reliability (advisor: Yang Li). A Fall 2026 course project (COMS 6720)
+ * finished in Dec. 2026; what it found is in its own section.
  *
  * Laid out like shikun.io's project pages: Introduction (the two questions and
  * what we are doing), restart or wait and its classical baseline, how much
@@ -100,14 +100,14 @@ const ROWS = [
 
 <ProjectLayout
   slug="agent-reliability"
-  description="When is restarting a stalled LLM agent worth more than waiting, and how can a failure too rare for direct simulation be estimated? With a classical baseline."
+  description="When is restarting a stalled LLM agent worth more than waiting? A Fall 2026 course project: what it proved and measured, with a classical baseline."
   authors="by Akshat Valse"
   affiliation="Advised by Yang Li, Department of Computer Science, Iowa State University"
-  abstract="We study two questions about tool-using LLM agents that run for a long time and sometimes fail. When a run stalls, when is restarting it worth more than waiting, and what in the distribution of run times decides that? And how can we estimate the probability of a failure too rare for direct simulation to reach? Here we set out both problems and the classical baseline for each; our approach and results are held back until publication."
+  abstract="We study two questions about tool-using LLM agents that run for a long time and sometimes fail. When a run stalls, when is restarting it worth more than waiting, and what in the distribution of run times decides that? And how can we estimate the probability of a failure too rare for direct simulation to reach? This page sets out both problems and the classical baseline for each, and then what the project found on the first."
   buttons={[
     { label: 'Live Baseline', href: '#restart-widget', icon: 'play' },
   ]}
-  info="In Experimentation and Development"
+  info="Course Project · Fall 2026"
 >
 
   <!-- Introduction: the problem and what we are doing -->
@@ -133,10 +133,10 @@ const ROWS = [
     <p class="text">
       We ask both questions of real tool-using LLM agents. It is a research project
       in Advanced Topics in Artificial Intelligence (COMS 6720), Department of Computer Science, Iowa
-      State University, advised by Prof. Yang Li. We are in the experimentation and development
-      phase, starting from two pilot designs on real agents, one on restart policies and one on rare
-      failures, each with its kill criteria registered before any data. The approach and results are
-      held back until publication.
+      State University, advised by Prof. Yang Li. It started from two pilot designs on real
+      agents, one on restart policies and one on rare failures, each with its kill criteria registered
+      before any data. The project ran through Fall 2026; its
+      <a href="#final-results">results</a> are below.
     </p>
   </Container>
 
@@ -153,7 +153,7 @@ const ROWS = [
     <Fragment slot="note">
       <b>Bears on:</b> survival analysis · rare-event estimation · agent evaluation.<br />
       <b>Advisor:</b> Yang Li, Computer Science.<br />
-      <b>Status:</b> experimentation and development, Aug. 2026 – present.
+      <b>Dates:</b> course project, Fall 2026.
     </Fragment>
   </NoteRow>
 
@@ -589,23 +589,52 @@ const ROWS = [
     </p>
   </Container>
 
-  <!-- Status -->
+  <!-- Final results and status -->
   <Container>
-    <h1>Status</h1>
+    <h1 id="final-results">Results</h1>
     <p class="text">
-      The project has been in the experimentation and development phase since Aug. 2026, and Figure 8
-      shows how it is set up. The approach and any results are held back until publication. That
-      includes the methods, models, agents, tools, environments, benchmarks and estimators, which
-      restart policies a pilot would test, the pilot designs and the content of their kill criteria,
-      and which direction the experiments take. No number on this page is a project result: every one
-      is classical arithmetic computed for this page. No paper, preprint or repository for this
-      project is public.
+      This was my Fall 2026 course project for Advanced Topics in Artificial Intelligence (COMS 6720),
+      supervised by Yang Li. It finished in December 2026 with the report <em>Continue or Restart?
+      Pooled Evidence Cannot Tell, Within-Task Evidence Can</em>. The numbers below are from that
+      report. Everything above this section is classical arithmetic computed for this page.
+    </p>
+    <ul>
+      <li><p class="text">
+        <b>Pooled evidence cannot settle it.</b> Published readings say agents get stuck because a
+        Weibull shape fitted to pooled success-against-length curves is below one. The report proves
+        that when tasks differ, the pooled shape lies below the shape within a task, and that pooling
+        shifts the continue-or-restart comparison toward restarting.
+      </p></li>
+      <li><p class="text">
+        <b>Public runs do not identify the answer.</b> In METR's public runs of 20 models the
+        within-task exponent is not robustly identified. A second independent attempt is worth a
+        median 3.6 points of success, against the 21.6 that the pooled rate promises.
+      </p></li>
+      <li><p class="text">
+        <b>Within tasks, continuing usually won.</b> For Claude Haiku 5.5 (72 eligible puzzles of
+        108, 16 runs each), continuing a run unsolved at step 10 beat restarting it by 55.5 points
+        (95% interval 47.2 to 64.0), and for Claude Sonnet 5.5 by 32.1 (26.2 to 39.1), largely
+        because these puzzles need several steps before any run can succeed.
+      </p></li>
+      <li><p class="text">
+        <b>Two local models showed no overall difference.</b> An open 8B model gave +4.6 (−3.3 to
+        +13.3) at a 20-step horizon, where 29 of its 36 tasks were never solved, and +10.1 (+2.6 to
+        +17.8) at 40 steps. A second open model gave +4.3 (−4.2 to +13.4): continuing was better on
+        mazes and Mastermind, restarting on Countdown.
+      </p></li>
+    </ul>
+    <p class="text">
+      Limits the report states: the puzzles were chosen for a different purpose, the Claude runs had
+      been analysed in other ways before this test was fixed, the horizons of 20 to 40 steps are short
+      next to agentic coding, and the plan was not registered with a third party. The second question
+      on this page, estimating rare failures, was stopped at tuning in November 2026 and has no
+      result. The report and the repository are not public.
     </p>
   </Container>
 
   <Container tone="gray">
     <svg class="diagram" viewBox="0 0 680 300" role="img"
-      aria-label="Diagram. Two questions about long-running agents lead to two pilot designs, one on restart policies and one on rare failures. Each pilot carries the tag: kill criteria registered before any data. Both lead to a dashed box: experimentation and development.">
+      aria-label="Diagram. Two questions about long-running agents lead to two pilot designs, one on restart policies and one on rare failures. Each pilot carries the tag: kill criteria registered before any data. Both lead to a dashed box: final report, December 2026.">
       <defs>
         <marker id="ar-d3-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path class="ar-head" d="M0 0L10 5L0 10z"></path>
@@ -635,11 +664,12 @@ const ROWS = [
       <path class="line" d="M505 212 C 505 236, 380 230, 362 244" marker-end="url(#ar-d3-arrow)"></path>
 
       <rect class="box dash" x="200" y="246" width="280" height="44" rx="6"></rect>
-      <text x="340" y="273" font-size="14.5" text-anchor="middle">experimentation and development</text>
+      <text x="340" y="273" font-size="14.5" text-anchor="middle">final report, Dec. 2026</text>
     </svg>
     <p class="caption">
-      <b>Figure 8.</b> How the project is set up. The pilot designs and the content of
-      the kill criteria are not public, and the figure implies no preference between the two pilots.
+      <b>Figure 8.</b> How the project was set up. The pilot designs and the content of
+      the kill criteria are not public. The rare-failure pilot stopped at tuning; the restart pilot
+      led to the results above.
     </p>
   </Container>
 

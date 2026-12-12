@@ -8,7 +8,7 @@
  * <slug>-r<OG_REV>.png). Bump it whenever the cards are regenerated: Cloudflare
  * and the social sites cache /og/* by URL for days, so a changed card needs a new name.
  */
-export const OG_REV = 2;
+export const OG_REV = 3;
 
 export const PROFILE = {
   name: 'Akshat Valse',
@@ -22,7 +22,7 @@ export const PROFILE = {
   email: 'avalse@iastate.edu',
   github: 'https://github.com/AkshatValse',
   linkedin: 'https://linkedin.com/in/akshat-sachin-valse',
-  cvPdf: '/akshat-valse-cv-2026-11.pdf',
+  cvPdf: '/akshat-valse-cv-2026-12.pdf',
   portrait: { src: '/img/portrait-960.webp', srcSmall: '/img/portrait-480.webp', width: 960, height: 1200 },
 } as const;
 

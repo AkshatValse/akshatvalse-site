@@ -244,6 +244,33 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 .paper-row .paper .status { color: #666667; }
 @media screen and (min-width: 770px) { .paper-row { grid-template-columns: 1fr 4fr; column-gap: 2vw; } }
 
+/* Status line under a project's subtitle in the index (home and Research):
+   one plain sentence on where the work stands. Tokens, so it holds in both schemes. */
+.idx-status { display: block; max-width: 46em; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+@media screen and (min-width: 992px) { .idx-status { font-size: 14.5px; } }
+
+/* Finished work (OtherWork.astro): earlier research and course projects, one
+   ruled row each, as the publication list: dates left; name (a link to the
+   page, which stays live) over one past-tense line right. */
+.other { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-strong); }
+.other li { display: grid; grid-template-columns: 1fr; row-gap: 0.3em; padding: 1em 0; border-bottom: 1px solid var(--rule); }
+.other-when { font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 1px; line-height: 1.4; }
+.other-body { display: grid; gap: 0.3em; }
+.other-name { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 16px; line-height: 1.35; text-decoration: none; }
+.other-name:hover { opacity: 0.8; }
+.other-line { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); max-width: 60em; }
+@media screen and (min-width: 770px) {
+  .other li { grid-template-columns: 1fr 4fr; column-gap: 2vw; align-items: baseline; }
+}
+@media screen and (min-width: 1200px) { .other-when { font-size: 15px; } .other-name { font-size: 17px; } .other-line { font-size: 15.5px; } }
+
+/* The dated line that opens a finished project's page (ProjectLayout.astro):
+   small capitals above the title, on the band's own ink. */
+div.container.blog#first-content div.blog-title .blog-intro p.dated-note {
+  margin: 0; padding: 0 0 1.1em; font-family: 'Poppins', sans-serif; font-style: normal;
+  font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; line-height: 1.5;
+}
+
 /* About and CV: numbered labels left, content right. */
 .about-grid { display: grid; grid-template-columns: 1fr; }
 .about-label { padding: 1em 0 0.5em; }
@@ -304,6 +331,8 @@ footer .statement-foot p + p { padding-top: 0.4em; }
    ========================================================================== */
 
 div.container.blog#first-content div.blog-title .blog-cover .cover-tile { border-radius: var(--radius); }
+/* The artwork cover is rounded too, in both schemes (Dec. 2026): the corner the tiles and the portrait already have. */
+div.container.blog#first-content div.blog-title .blog-cover img.foreground { border-radius: var(--radius); }
 /* A cover's <picture> (light and dark artwork) lays out as if its <img> stood alone. */
 .blog-cover > picture, .idx-art > picture { display: contents; }
 .blog-cover .cover-tile { position: relative; z-index: 2; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: var(--panel); }
@@ -608,7 +637,12 @@ div.container.blog img { height: auto; }
      colour, so the projects stay told apart. Inline styles carry the light
      colours, hence !important here. */
   div.container.blog#first-content, div.container.blog#first-content[data-theme] { background: #000 !important; }
-  div.container.blog#first-content .blog-cover img.background { opacity: 0.3; }
+  /* Dec. 2026: on black a night cover had no edge and its glow showed on one side only. The cover
+     takes a hairline of light, and the blurred copy behind it is a little larger and brighter, so
+     the halo is even all round and the cover reads as an object, not a hole in the page. */
+  div.container.blog#first-content .blog-cover img.background { opacity: 0.5; transform: scale(1.04); }
+  div.container.blog#first-content .blog-cover img.foreground { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09); }
+  .idx-art { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
   .idx-art[data-theme='kaleido'] {
     background:
       radial-gradient(90% 90% at 20% 10%, rgba(225, 196, 244, 0.20), transparent 65%),
@@ -755,6 +789,9 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, .caption a:focu
   [data-poster][data-retiring] { opacity: 0; }
   .widget-plot[data-rv] { opacity: 0; }
   .widget-plot[data-rv='in'] { opacity: 1; transition: opacity 0.7s ease; }
+  /* Listing rows (project index, finished work, publications) rise in, one after another. */
+  :is(.idx-row, .other li, .paper-row)[data-rv] { opacity: 0; transform: translateY(14px); }
+  :is(.idx-row, .other li, .paper-row)[data-rv='in'] { opacity: 1; transform: none; transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--rv-i, 0) * 70ms); }
 }
 @keyframes fig-wake { from { opacity: 0; } }
 @media print { [data-rv], [data-rv] * { opacity: 1 !important; transform: none !important; } }

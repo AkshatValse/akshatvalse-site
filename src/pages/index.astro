@@ -2,12 +2,17 @@
 /**
  * Home: a greeting, who I am, one italic line on the research focus, the
  * flying, and a "Read more" button on the left; the portrait on the right.
- * The layout follows shikun.io's home; the words are mine. Everything else
- * lives on /research and /about.
+ * The layout follows shikun.io's home; the words are mine. Below it, the three
+ * current projects with a status line each, then finished work by its dates:
+ * earlier research, and course projects in their own group (Dec. 2026). The rest lives on /research
+ * and /about.
  */
 import Base from '../layouts/Base.astro';
 import Icon from '../components/clarity/Icon.astro';
+import ProjectIndex from '../components/ProjectIndex.astro';
+import OtherWork from '../components/OtherWork.astro';
 import { PROFILE } from '../data/site';
+import { PAST, COURSE } from '../data/projects';
 
 const { portrait } = PROFILE;
 ---
@@ -51,5 +56,26 @@ const { portrait } = PROFILE;
         />
       </div>
     </div>
+  </div>
+
+  <div class="container listing" id="current">
+    <div class="section-title">
+      <h2>Current work</h2>
+    </div>
+    <ProjectIndex />
+  </div>
+
+  <div class="container listing" id="earlier-research">
+    <div class="section-title">
+      <h2>Earlier research</h2>
+    </div>
+    <OtherWork projects={PAST} />
+  </div>
+
+  <div class="container listing" id="course-projects">
+    <div class="section-title">
+      <h2>Course projects</h2>
+    </div>
+    <OtherWork projects={COURSE} />
   </div>
 </Base>

@@ -106,9 +106,10 @@ window.fit = () => {
 function pageMeta(slug) {
   const src = readFileSync(path.join(ROOT, 'src/pages/research', `${slug}.astro`), 'utf8');
   const prop = (n) => {
-    const m = src.match(new RegExp(`^\\s+${n}="([^"]*)"`, 'm'));
+    // Either quote: a prop that carries a link is written with single quotes. Tags are dropped for the card.
+    const m = src.match(new RegExp(`^\\s+${n}=(?:"([^"]*)"|'([^']*)')`, 'm'));
     if (!m) throw new Error(`${slug}.astro: no ${n}="..." prop for the social card`);
-    return m[1];
+    return (m[1] ?? m[2]).replace(/<[^>]+>/g, '');
   };
   return { authors: prop('authors'), affiliation: prop('affiliation'), info: prop('info') };
 }

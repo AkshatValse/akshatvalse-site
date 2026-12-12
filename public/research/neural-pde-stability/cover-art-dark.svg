@@ -38,5 +38,5 @@
 <path d="M1043.2 1600V943.9A27.2 27.2 0 0 1 1097.6 943.9V1600Z" fill="url(#c13)"/>
 <path d="M1121.6 1600V1045.6A27.2 27.2 0 0 1 1176 1045.6V1600Z" fill="url(#c14)"/>
 </g>
-<defs><radialGradient id="night" gradientUnits="userSpaceOnUse" cx="600" cy="800" r="1000.0"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="0.500" stop-color="#000000" stop-opacity="0.000"/><stop offset="0.625" stop-color="#000000" stop-opacity="0.044"/><stop offset="0.750" stop-color="#000000" stop-opacity="0.175"/><stop offset="0.875" stop-color="#000000" stop-opacity="0.394"/><stop offset="1.000" stop-color="#000000" stop-opacity="0.700"/></radialGradient></defs><rect width="1200" height="1600" fill="url(#night)"/>
+<defs><radialGradient id="night" gradientUnits="userSpaceOnUse" cx="600" cy="800" r="1000.0"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="0.550" stop-color="#000000" stop-opacity="0.000"/><stop offset="0.663" stop-color="#000000" stop-opacity="0.031"/><stop offset="0.775" stop-color="#000000" stop-opacity="0.125"/><stop offset="0.887" stop-color="#000000" stop-opacity="0.281"/><stop offset="1.000" stop-color="#000000" stop-opacity="0.500"/></radialGradient></defs><rect width="1200" height="1600" fill="url(#night)"/>
 </svg>

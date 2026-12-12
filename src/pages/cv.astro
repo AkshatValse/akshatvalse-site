@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/clarity/Icon.astro';
 import { PROFILE } from '../data/site';
+import { bySlug } from '../data/projects';
 
 /**
  * HTML CV, laid out like shikun.io's About page: a plain title page, then
@@ -24,18 +25,14 @@ const hasPdf = existsSync(fileURLToPath(new URL(`../../public${pdf}`, import.met
 const interests =
   'Applied probability for the systems that run machine learning: a renewal law for ' +
   'prefix-cache collapse in LLM agent serving, tested in registered experiments on real ' +
-  'engines; Langevin sampling and its discretization, large deviations and rare-event ' +
-  'simulation, the stability of learned PDE solvers, online calibration with early ' +
-  'feedback, and the reliability of tool-using agents.';
+  'engines; Langevin sampling and its discretization; and the stability of learned PDE ' +
+  'solvers. Earlier work: large deviations and rare-event simulation, online calibration ' +
+  'with early feedback, and the reliability of tool-using agents.';
 
 type Course = [name: string, code?: string];
 
-const inProgress: Course[] = [
-  ['Foundations of Probability Theory, measure-theoretic', 'STAT 6541'],
-  ['Advanced Topics in Machine Learning', 'COMS 6730'],
-  ['Advanced Topics in Artificial Intelligence', 'COMS 6720'],
-  ['Advanced Topics in High-Performance Computing', 'COMS 6250'],
-];
+/** Summer 2027, as registered. */
+const summer2027 = 'ENGL 3140, study abroad in Japan';
 
 const planned: Course[] = [
   ['Advanced Probability Theory'],
@@ -46,6 +43,7 @@ const completed: { group: string; courses: Course[] }[] = [
   {
     group: 'Probability and statistics',
     courses: [
+      ['Foundations of Probability Theory, measure-theoretic', 'STAT 6541'],
       ['Theory of Probability and Statistics II', 'STAT 5430'],
       ['Stochastic Process Models', 'STAT 5540'],
       ['Empirical Methods for the Computational Sciences', 'STAT 5830'],
@@ -67,6 +65,9 @@ const completed: { group: string; courses: Course[] }[] = [
   {
     group: 'Computing and machine learning',
     courses: [
+      ['Advanced Topics in Machine Learning', 'COMS 6730'],
+      ['Advanced Topics in Artificial Intelligence', 'COMS 6720'],
+      ['Advanced Topics in High-Performance Computing', 'COMS 6250'],
       ['Concepts and Applications of Machine Learning, honors', 'DS 3030'],
       ['Introduction to the Design and Analysis of Algorithms', 'COMS 3110'],
       ['Software Development Practices', 'COMS 3090'],
@@ -77,17 +78,12 @@ const completed: { group: string; courses: Course[] }[] = [
 const manuscripts = [
   {
     title: 'Langevin Dynamics and Transport-Coefficient Estimation for Molecular Systems',
-    meta: 'With D. Herzog, O. Smith and D. Wu. Draft in advisor review.',
+    meta: 'With D. Herzog, O. Smith and D. Wu. In preparation.',
   },
   {
     title:
       'Stability Certificates for Cell-Average-Based Neural Network Solvers: von Neumann Analysis of Trained Flux Networks',
     meta: 'With M. Yang and J. Yan. In preparation.',
-  },
-  {
-    title:
-      'Large-Deviation-Guided Importance Sampling for Rare Events in the Mean-Field Join-the-Shortest-Queue Model',
-    meta: "With R. Wu. Paused during the advisor's sabbatical.",
   },
 ];
 
@@ -121,15 +117,6 @@ const research = [
     ],
   },
   {
-    title: 'Large Deviation Theory for Rare-Event Analysis in Queueing Systems',
-    dates: 'Nov. 2024 – present',
-    role: "Undergraduate Research Fellow, Department of Mathematics, Iowa State University. Advisor: Prof. Ruoyu Wu. Dean's High Impact Undergraduate Research Award.",
-    bullets: [
-      "Developing importance-sampling estimators for rare events in mean-field join-the-shortest-queue load-balancing systems, with the change of measure guided by large-deviation asymptotics for the system's empirical measure, and studying how the estimators behave as the number of servers grows.",
-      'Built a reproducible Python simulation framework with deterministic seeding, checked against crude Monte Carlo wherever crude Monte Carlo is reliable. Results are held back pending submission. The project is paused while Prof. Wu is on sabbatical.',
-    ],
-  },
-  {
     title: 'Stability Analysis of Cell-Average Neural Networks for PDEs',
     dates: 'May 2026 – present',
     role: 'Undergraduate Researcher, Department of Mathematics, Iowa State University. Advisor: Prof. Jue Yan. Funded by the NSF D4 NRT. Joint with Mengyuan Yang.',
@@ -139,20 +126,30 @@ const research = [
     ],
   },
   {
-    title: 'Calibrating Volatility Forecasts with Early, One-Sided Feedback',
-    dates: 'Aug. 2026 – present',
-    role: 'Research project, Advanced Topics in Machine Learning (COMS 6730), Department of Computer Science, Iowa State University. Advisor: Prof. Hongyang Gao.',
+    title: 'Reliability of Tool-Using LLM Agents',
+    dates: 'Fall 2026',
+    role: 'Course project, Advanced Topics in Artificial Intelligence (COMS 6720), Department of Computer Science, Iowa State University. Supervised by Prof. Yang Li.',
     bullets: [
-      'A forecast of a cumulative quantity is scored only when its horizon ends, yet a miss can become certain before then. Developing a model-agnostic calibration method for quantile forecasts that uses this early, one-sided feedback, now in the experimentation and development phase.',
-      'Built a leakage-audited data pipeline with a sealed test set, a simulation study with pre-registered hypotheses, and delayed-feedback conformal and classical volatility baselines, including a temporal convolutional network. Results are held back until publication.',
+      'When an agent stalls, when is restarting it worth more than waiting? Proved that a pooled fit across tasks cannot answer it: under task heterogeneity the pooled Weibull shape lies below the within-task shape, and pooling shifts the continue-or-restart comparison toward restarting.',
+      "Reanalysed METR's public runs of 20 models and ran within-task continue-or-restart experiments on five sets of agent runs (two Claude models, two local open models), with the test and its reading fixed before the data were read.",
     ],
   },
   {
-    title: 'Reliability of Tool-Using LLM Agents',
-    dates: 'Aug. 2026 – present',
-    role: 'Research project, Advanced Topics in Artificial Intelligence (COMS 6720), Department of Computer Science, Iowa State University. Advisor: Prof. Yang Li.',
+    title: 'Calibrating Volatility Forecasts with Early, One-Sided Feedback',
+    dates: 'Fall 2026',
+    role: 'Course project, Advanced Topics in Machine Learning (COMS 6730), Department of Computer Science, Iowa State University. Advisor: Prof. Hongyang Gao.',
     bullets: [
-      'When an agent stalls, when is restarting it worth more than waiting, and how can the probability of a failure too rare for direct simulation be estimated? Now in the experimentation and development phase, starting from two pre-registered pilot designs on real agents, one on restart policies and one on rare failures. Results are held back until publication.',
+      'A forecast of a cumulative quantity is scored only when its horizon ends, yet a miss can become certain before then. Built a model-agnostic online calibrator for quantile forecasts that credits a miss the moment it is certain, and proved that it keeps the delayed-feedback coverage bound.',
+      'Built a leakage-audited data pipeline with a sealed test set, a simulation study with pre-registered hypotheses, and delayed-feedback conformal and classical volatility baselines, including a temporal convolutional network.',
+    ],
+  },
+  {
+    title: 'Large Deviation Theory for Rare-Event Analysis in Queueing Systems',
+    dates: 'Nov. 2024 – 2026',
+    role: "Undergraduate Research Fellow, Department of Mathematics, Iowa State University. Advisor: Prof. Ruoyu Wu. Dean's High Impact Undergraduate Research Award.",
+    bullets: [
+      "Developed importance-sampling estimators for rare events in mean-field join-the-shortest-queue load-balancing systems, with the change of measure guided by large-deviation asymptotics for the system's empirical measure, and studied how the estimators behave as the number of servers grows.",
+      'Built a reproducible Python simulation framework with deterministic seeding, checked against crude Monte Carlo wherever crude Monte Carlo is reliable. The results are unpublished.',
     ],
   },
 ];
@@ -184,8 +181,13 @@ const skills = [
   },
 ];
 
-/** Project page for each research-experience entry, in CV order. */
-const projectSlugs = ['inside-the-trap', 'langevin', 'large-deviations', 'neural-pde-stability', 'online-calibration', 'agent-reliability'];
+/** Project page for each entry of `research`, in its order. The page shows them in two sections: research
+ * experience (the three current projects, then earlier research by its dates) and course projects. Each entry shows the project's status line from src/data/projects.ts, the wording
+ * used on the home page and Research. */
+const projectSlugs = ['inside-the-trap', 'langevin', 'neural-pde-stability', 'agent-reliability', 'online-calibration', 'large-deviations'];
+const entries = research.map((r, i) => ({ ...r, p: bySlug(projectSlugs[i]) }));
+const mainResearch = entries.filter((e) => e.p.group !== 'course');
+const courseProjects = entries.filter((e) => e.p.group === 'course');
 
 ---
 
@@ -197,7 +199,7 @@ const projectSlugs = ['inside-the-trap', 'langevin', 'large-deviations', 'neural
   <div class="container page" id="first-content">
     <div class="page-title">
       <h1 class="title">Curriculum Vitae</h1>
-      <p>Akshat Sachin Valse · Iowa State University, Honors · B.S. expected May 2028 · updated November 2026</p>
+      <p>Akshat Sachin Valse · Iowa State University, Honors · B.S. expected May 2028 · updated December 2026</p>
       <p><em>{interests}</em></p>
       <p class="cv-links">
         {hasPdf && <a href={pdf} class="button icon">Download PDF <Icon name="pdf" /></a>}
@@ -213,13 +215,8 @@ const projectSlugs = ['inside-the-trap', 'langevin', 'large-deviations', 'neural
           <div class="entry-head"><b>Iowa State University, Honors Program</b><span class="when">Aug. 2024 – May 2028 (expected)</span></div>
           <p class="meta">B.S. Statistics · B.S. Mathematics · B.A. Computer Science · B.S. Data Science<br />Cumulative GPA 3.86 / 4.00</p>
         </div>
-        <div class="table-wrapper">
-          <table>
-            <thead><tr><th>In progress, Fall 2026 (all four at the PhD level, 6000-series)</th><th>Course</th></tr></thead>
-            <tbody>{inProgress.map(([name, code]) => <tr><td>{name}</td><td>{code}</td></tr>)}</tbody>
-          </table>
-        </div>
         <p><b>Planned, Spring 2027:</b> {planned.map(([name]) => name).join(' · ')}.</p>
+        <p><b>Summer 2027:</b> {summer2027}.</p>
         {completed.map((g) => (
           <div class="table-wrapper">
             <table>
@@ -247,16 +244,29 @@ const projectSlugs = ['inside-the-trap', 'langevin', 'large-deviations', 'neural
 
       <div class="about-label" id="research"><p role="heading" aria-level="2">03&nbsp;/&nbsp;Research experience</p></div>
       <div class="about-body">
-        {research.map((r, i) => (
+        {mainResearch.map((r) => (
           <div class="entry">
-            <div class="entry-head"><b><a href={`/research/${projectSlugs[i]}`}>{r.title}</a></b><span class="when">{r.dates}</span></div>
+            <div class="entry-head"><b><a href={`/research/${r.p.slug}`}>{r.title}</a></b><span class="when">{r.dates}</span></div>
             <p class="meta">{r.role}</p>
+            <p class="meta cv-status" set:html={r.p.statusLine} />
             <ul>{r.bullets.map((b) => <li>{b}</li>)}</ul>
           </div>
         ))}
       </div>
 
-      <div class="about-label" id="manuscripts"><p role="heading" aria-level="2">04&nbsp;/&nbsp;Manuscripts</p></div>
+      <div class="about-label" id="course-projects"><p role="heading" aria-level="2">04&nbsp;/&nbsp;Course projects</p></div>
+      <div class="about-body">
+        {courseProjects.map((r) => (
+          <div class="entry">
+            <div class="entry-head"><b><a href={`/research/${r.p.slug}`}>{r.title}</a></b><span class="when">{r.dates}</span></div>
+            <p class="meta">{r.role}</p>
+            <p class="meta cv-status" set:html={r.p.statusLine} />
+            <ul>{r.bullets.map((b) => <li>{b}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+
+      <div class="about-label" id="manuscripts"><p role="heading" aria-level="2">05&nbsp;/&nbsp;Manuscripts</p></div>
       <div class="about-body">
         {manuscripts.map((m) => (
           <div class="entry">
@@ -266,17 +276,17 @@ const projectSlugs = ['inside-the-trap', 'langevin', 'large-deviations', 'neural
         ))}
       </div>
 
-      <div class="about-label" id="awards"><p role="heading" aria-level="2">05&nbsp;/&nbsp;Awards and honors</p></div>
+      <div class="about-label" id="awards"><p role="heading" aria-level="2">06&nbsp;/&nbsp;Awards and honors</p></div>
       <div class="about-body">
         <ul>{awards.map((a) => <li>{a}</li>)}</ul>
       </div>
 
-      <div class="about-label" id="service"><p role="heading" aria-level="2">06&nbsp;/&nbsp;Leadership and service</p></div>
+      <div class="about-label" id="service"><p role="heading" aria-level="2">07&nbsp;/&nbsp;Leadership and service</p></div>
       <div class="about-body">
         <ul>{service.map((s) => <li>{s}</li>)}</ul>
       </div>
 
-      <div class="about-label" id="skills"><p role="heading" aria-level="2">07&nbsp;/&nbsp;Technical skills</p></div>
+      <div class="about-label" id="skills"><p role="heading" aria-level="2">08&nbsp;/&nbsp;Technical skills</p></div>
       <div class="about-body">
         {skills.map((s) => (
           <div class="entry">

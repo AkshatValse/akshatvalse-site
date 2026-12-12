@@ -1,7 +1,15 @@
 /**
- * The six research projects, in display order. One entry per page under
- * /research/<slug>. Card text is taken from the public site and the public
- * GitHub write-ups; the page itself carries the detail and the sources.
+ * The research projects, in display order. One entry per page under
+ * /research/<slug>; every page stays live at its address.
+ *
+ * Dec. 2026 (the owner's decision): three projects are current ("– present")
+ * and are the only ones on the front page and at the top of Research. Finished
+ * work is listed by its dates, in the past tense, with what was built and
+ * found: one earlier research project, and two Fall 2026 course projects in
+ * their own group. No stage labels on finished work; the closed date range
+ * says it. A finished project's page opens with one neutral dated line
+ * (`dated`). The same wording is used on the home page, Research, the CV page
+ * and cv/cv.tex; change them together.
  */
 import { THEMES, type Theme, type ThemeName } from './themes';
 
@@ -20,13 +28,14 @@ interface ProjectData {
   short: string;
   advisor: string;
   dept: 'Computer Science' | 'Mathematics';
-  /** Where the work stands, as the owner states it (Nov. 2026). */
-  status:
-    | 'Preprint'
-    | 'Draft in advisor review'
-    | 'Paused, advisor on sabbatical'
-    | 'Manuscript in preparation'
-    | 'Experimentation and development';
+  /** Where the work stands (Dec. 2026): a stage for current work, the dates for finished work. */
+  status: string;
+  /** 'current': one of the three on the front page. 'past': earlier research, finished. 'course': a course project, finished. */
+  group: 'current' | 'past' | 'course';
+  /** One plain line shown with the project wherever it is listed (HTML): the status of current work; for finished work, what was built and found. */
+  statusLine: string;
+  /** Finished projects only: the neutral dated line at the top of the page. */
+  dated?: string;
   dates: string;
   oneLiner: string;
   tags: string[];
@@ -54,40 +63,27 @@ const DATA: ProjectData[] = [
     oneLiner:
       'Why a burst of agent traffic can leave an LLM serving engine stuck at a load it served before, a renewal law for the trapped state, and a session cap that gets it out.',
     tags: ['LLM serving', 'KV cache', 'queueing', 'registered experiments'],
+    group: "current",
+    statusLine: "Preprint, arXiv:2611.08902. An extended paper is in preparation for submission.",
   },
   {
     slug: 'langevin',
     theme: 'mtan',
     subtitle: 'Discretization Bias and Transport Coefficients',
-    badge: 'Advisor review',
+    badge: "In preparation",
     art: '/research/langevin/cover-art.svg',
     artAlt: 'A flat contour map of two wells seen from above: a dark purple figure-eight runs diagonally across the frame, its two lobes touching at a single point, with warm bands of coral, pink, peach and apricot rippling outward to cream at the corners.',
     title: 'Langevin Sampling: Discretization Bias and Transport Coefficients',
     short: 'Langevin Sampling',
     advisor: 'David Herzog',
     dept: 'Mathematics',
-    status: 'Draft in advisor review',
+    status: "Manuscript in preparation",
     dates: 'May 2026 – present',
     oneLiner:
       'The sampler underneath SGLD, annealed Langevin and diffusion correctors, measured where its errors are computable: bias against exact stationary laws, and effective diffusivity.',
     tags: ['MCMC', 'SDEs', 'diffusion models'],
-  },
-  {
-    slug: 'large-deviations',
-    theme: 'vsl',
-    subtitle: 'Large Deviations and Importance Sampling for Mean-Field Queues',
-    badge: 'Paused',
-    art: '/research/large-deviations/cover-art.svg',
-    artAlt: 'A regular grid of white cubes on a gray floor, seen from above at an angle. Almost every cube stands alone, and in the centre one stack of ten blue cubes rises far above the rest.',
-    title: 'Rare Events: Large Deviations and Importance Sampling for Mean-Field Queues',
-    short: 'Rare Events',
-    advisor: 'Ruoyu Wu',
-    dept: 'Mathematics',
-    status: 'Paused, advisor on sabbatical',
-    dates: 'Nov. 2024 – present',
-    oneLiner:
-      'Rate functionals for the empirical measure of a mean-field system, used to build importance samplers for events too rare for direct simulation to reach.',
-    tags: ['large deviations', 'importance sampling', 'load balancing'],
+    group: "current",
+    statusLine: "Manuscript in preparation, with David Herzog, O. Smith and D. Wu.",
   },
   {
     slug: 'neural-pde-stability',
@@ -105,44 +101,79 @@ const DATA: ProjectData[] = [
     oneLiner:
       'Conservation in a cell-average neural network solver is architectural; stability is not. Adapting von Neumann analysis to say which trained networks survive a long rollout.',
     tags: ['numerical analysis', 'neural operators', 'stability'],
+    group: "current",
+    statusLine: "Stability analysis of cell-average neural network (CANN) solvers with Jue Yan and Mengyuan Yang. Manuscript in preparation.",
   },
   {
-    slug: 'online-calibration',
+    slug: 'large-deviations',
     theme: 'vsl',
-    subtitle: 'Online Calibration of Volatility Forecasts with Early, One-Sided Feedback',
-    badge: 'In development',
-    art: '/research/online-calibration/cover-art.svg',
-    artAlt: 'On a dark slate background, a pale gray staircase climbs from the lower left to the right edge. A white line crosses the image just below the middle, and the steps above the line are blue.',
-    title: 'Early-Feedback Calibration: Online Calibration of Volatility Forecasts with Early, One-Sided Feedback',
-    short: 'Early-Feedback Calibration',
-    advisor: 'Hongyang Gao',
-    dept: 'Computer Science',
-    status: 'Experimentation and development',
-    dates: 'Aug. 2026 – present',
+    subtitle: 'Large Deviations and Importance Sampling for Mean-Field Queues',
+    badge: "2024 – 2026",
+    art: '/research/large-deviations/cover-art.svg',
+    artAlt: 'A regular grid of white cubes on a gray floor, seen from above at an angle. Almost every cube stands alone, and in the centre one stack of ten blue cubes rises far above the rest.',
+    title: 'Rare Events: Large Deviations and Importance Sampling for Mean-Field Queues',
+    short: 'Rare Events',
+    advisor: 'Ruoyu Wu',
+    dept: 'Mathematics',
+    status: "Nov. 2024 – 2026",
+    dates: "Nov. 2024 – 2026",
     oneLiner:
-      'A forecast of a cumulative quantity is scored when its horizon ends, yet a miss can become certain before then. Developing a calibration method that uses this early, one-sided feedback.',
-    tags: ['conformal prediction', 'delayed feedback', 'forecasting'],
+      'Rate functionals for the empirical measure of a mean-field system, used to build importance samplers for events too rare for direct simulation to reach.',
+    tags: ['large deviations', 'importance sampling', 'load balancing'],
+    group: "past",
+    statusLine: "With Ruoyu Wu. Built importance-sampling estimators for rare events in load-balancing queues, with the change of measure guided by large-deviation theory. The results are unpublished.",
+    dated: "Research project with Ruoyu Wu, Nov. 2024 – 2026.",
   },
   {
     slug: 'agent-reliability',
     theme: 'kaleido',
     subtitle: 'Restarting Stalled Agents and Estimating Rare Failures',
-    badge: 'In development',
+    badge: "Fall 2026",
     art: '/research/agent-reliability/cover-art.svg',
     artAlt: 'Three thick concentric arcs with rounded ends on a pink-to-violet background, all starting from the same point and running clockwise for different distances. The middle arc, pale blue deepening to indigo, stops before half way, and a pale band marks the rest of its lap.',
     title: 'Agent Reliability: Restarting Stalled Agents and Estimating Rare Failures',
     short: 'Agent Reliability',
     advisor: 'Yang Li',
     dept: 'Computer Science',
-    status: 'Experimentation and development',
-    dates: 'Aug. 2026 – present',
+    status: "Fall 2026",
+    dates: "Fall 2026",
     oneLiner:
       'When an agent stalls, when is restarting worth more than waiting, and how do you estimate a failure probability too small for direct simulation to reach?',
     tags: ['survival analysis', 'rare events', 'agent evaluation'],
+    group: "course",
+    statusLine: "Course project, COMS 6720. Proved that success curves pooled across tasks cannot show whether an agent gets stuck. Measured within tasks, continuing a run beat restarting it by 55.5 points for Claude Haiku 5.5 and 32.1 for Claude Sonnet 5.5; two local models showed no overall difference.",
+    dated: "Fall 2026 course project (COMS 6720, Advanced Topics in Artificial Intelligence).",
+  },
+  {
+    slug: 'online-calibration',
+    theme: 'vsl',
+    subtitle: 'Online Calibration of Volatility Forecasts with Early, One-Sided Feedback',
+    badge: "Fall 2026",
+    art: '/research/online-calibration/cover-art.svg',
+    artAlt: 'On a dark slate background, a pale gray staircase climbs from the lower left to the right edge. A white line crosses the image just below the middle, and the steps above the line are blue.',
+    title: 'Early-Feedback Calibration: Online Calibration of Volatility Forecasts with Early, One-Sided Feedback',
+    short: 'Early-Feedback Calibration',
+    advisor: 'Hongyang Gao',
+    dept: 'Computer Science',
+    status: "Fall 2026",
+    dates: "Fall 2026",
+    oneLiner:
+      'A forecast of a cumulative quantity is scored when its horizon ends, yet a miss can become certain before then. Developing a calibration method that uses this early, one-sided feedback.',
+    tags: ['conformal prediction', 'delayed feedback', 'forecasting'],
+    group: "course",
+    statusLine: "Course project, COMS 6730. Built an online calibrator that credits a forecast miss the moment it is certain. In simulation it removed 0.48 excess misses per upward volatility shift at 6 hours and 1.66 at 24 hours, for about 3% wider bounds. On 2023 Bitcoin and Ether data no effect passed the registered multiple-test correction, and the held-out 2024–2025 test was not run.",
+    dated: "Fall 2026 course project (COMS 6730, Advanced Topics in Machine Learning).",
   },
 ];
 
 export const PROJECTS: Project[] = DATA.map((p) => ({ ...p, ...THEMES[p.theme], artDark: p.art.replace(/\.svg$/, '-dark.svg') }));
+
+/** The three current projects (front page, top of Research, first on the CV). */
+export const CURRENT: Project[] = PROJECTS.filter((p) => p.group === 'current');
+/** Earlier research, finished: listed by its dates. */
+export const PAST: Project[] = PROJECTS.filter((p) => p.group === 'past');
+/** Course projects, finished: their own group, apart from the main research. */
+export const COURSE: Project[] = PROJECTS.filter((p) => p.group === 'course');
 
 export const bySlug = (slug: string) => {
   const p = PROJECTS.find((x) => x.slug === slug);
