@@ -260,6 +260,22 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 /* One headline result above the status line, where a project has a public number. */
 .idx-result { display: block; max-width: 46em; font-size: 14px; line-height: 1.45; color: var(--ink); }
 @media screen and (min-width: 992px) { .idx-result { font-size: 15px; } }
+/* Research page (data-art='large'): the artwork is the row's main object. A wide
+   banner over the text on phones; a tall frame beside it from 770px, with the
+   stage label moved above the title. The hover card would repeat it, so it is off. */
+.idx[data-art='large'] .idx-link { grid-template-columns: 2.4em minmax(0, 1fr); grid-template-areas: 'art art' 'num text' '. badge'; row-gap: 0.8em; padding: 1.4em 0 1.6em; }
+.idx[data-art='large'] .idx-art { aspect-ratio: 16 / 9; border-radius: 10px; }
+.idx[data-art='large'] .idx-art img { left: 50%; top: 7%; width: auto; height: 86%; transform: translateX(-50%); border-radius: 4px; }
+.idx[data-art='large'] .idx-preview { display: none !important; }
+.idx[data-art='large'] .idx-link:hover .idx-art, .idx[data-art='large'] .idx-link:focus-visible .idx-art { transform: translateY(-3px) scale(1.015); }
+@media screen and (min-width: 770px) {
+  .idx[data-art='large'] .idx-link { grid-template-columns: 3.5em minmax(0, 1fr) clamp(12em, 24vw, 16.5em); grid-template-areas: '. . art' 'num badge art' 'num text art' '. . art'; grid-template-rows: 1fr auto auto 1fr; column-gap: 3vw; row-gap: 0.7em; align-items: start; padding: 2.2em 0; }
+  .idx[data-art='large'] .idx-num { align-self: start; padding-top: 0.15em; }
+  .idx[data-art='large'] .idx-badge { align-self: end; }
+  .idx[data-art='large'] .idx-art { aspect-ratio: 4 / 5; align-self: center; border-radius: 12px; }
+  .idx[data-art='large'] .idx-art img { left: 9%; top: 50%; width: 82%; height: auto; transform: translateY(-50%); }
+  .idx[data-art='large'] .idx-title { font-size: clamp(24px, 2.4vw, 34px); }
+}
 .idx-status { display: block; max-width: 46em; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
 @media screen and (min-width: 992px) { .idx-status { font-size: 14.5px; } }
 
@@ -675,7 +691,12 @@ div.container.blog img { height: auto; }
     background-color: rgba(255, 255, 255, 0.1) !important;
   }
   div.container.blog#first-content div.blog-title.white .button { background-color: rgba(255, 255, 255, 0.12) !important; }
-  a.pill[data-theme='vsl'] { background-color: #2c2f33 !important; color: var(--ink); }
+  /* Pills in running text (About): the night covers' indigo, violet and orchid
+     in place of the light pastels and the navy, with the page's light ink. */
+  a.pill[data-theme], a.pill.white { color: var(--ink); }
+  a.pill[data-theme='kaleido'] { background: linear-gradient(110deg, #4a2c4a 0%, #3a2f63 45%, #24465c 100%) !important; }
+  a.pill[data-theme='mtan'] { background: #2a2f5c !important; }
+  a.pill[data-theme='vsl'] { background: #2c2f33 !important; }
 
   /* Figures exported on white (plots, the trap twins, raster panels): invert
      lightness and keep hue, so white becomes a near-black card (#1a1a1a) and

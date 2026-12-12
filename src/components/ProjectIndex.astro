@@ -19,11 +19,13 @@ import { CURRENT, type Project } from '../data/projects';
 interface Props {
   /** The projects to list: the three current ones unless told otherwise. */
   projects?: Project[];
+  /** 'large' (the Research page): the artwork is a large frame beside each row, and the hover card is off. */
+  art?: 'small' | 'large';
 }
-const { projects = CURRENT } = Astro.props;
+const { projects = CURRENT, art = 'small' } = Astro.props;
 ---
 
-<ol class="idx">
+<ol class="idx" data-art={art}>
   {projects.map((p, i) => (
     <li class="idx-row">
       <a class="idx-link" href={`/research/${p.slug}`}>
