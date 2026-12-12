@@ -36,6 +36,67 @@ revealOnView(document.querySelectorAll('.idx-row, .other li, .paper-row'), 0.15,
   el.style.setProperty('--rv-i', String(Math.min([...el.parentElement.children].indexOf(el), 5)));
 });
 
+// 1c. Charts draw in (ForestPlot.astro): each row's interval line grows from
+//     the reference line, then its dot and value appear, a row at a time.
+revealOnView(document.querySelectorAll('svg.forest'), 0.3);
+
+// 1d. Section rules draw across: the line over a listing (project index,
+//     finished work, publications) is uncovered from left to right.
+revealOnView(document.querySelectorAll('.listing > :is(.idx, .other, .paper-list)'), 0.1);
+
+// 1e. Headline numbers count up: in a project's headline result on the index,
+//     each whole number (2+ digits, or a standalone count) counts from zero
+//     once, as its row arrives. Screen readers get the real sentence from a
+//     visually hidden copy (the counting copy is aria-hidden); the digits sit
+//     in fixed-width spans, so the line never reflows; the last frame restores
+//     the exact text. Years (19xx, 20xx) are left as they are.
+for (const res of document.querySelectorAll('.idx-row .idx-result')) {
+  const row = res.closest('.idx-row');
+  if (reduced.matches || !row.hasAttribute('data-rv')) continue;
+  const text = res.textContent;
+  // A whole number not touching a decimal point or another digit (0.62386 is left alone).
+  const re = /(?<![\d.,])\d+(?:,\d{3})*(?![\d]|[.,]\d)/g;
+  const isYear = (s) => /^(?:19|20)\d\d$/.test(s);
+  if (![...text.matchAll(re)].some((m) => !isYear(m[0]))) continue;
+  const frag = document.createDocumentFragment();
+  const nums = [];
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (isYear(m[0])) continue;
+    frag.append(text.slice(at, m.index));
+    const span = document.createElement('span');
+    span.className = 'idx-count';
+    span.style.width = `${m[0].length}ch`;
+    span.textContent = '0';
+    frag.append(span);
+    nums.push({ span, to: Number(m[0].replace(/,/g, '')), final: m[0] });
+    at = m.index + m[0].length;
+  }
+  frag.append(text.slice(at));
+  const said = document.createElement('span');
+  said.className = 'visually-hidden';
+  said.textContent = text;
+  const shown = document.createElement('span');
+  shown.setAttribute('aria-hidden', 'true');
+  shown.append(frag);
+  res.replaceChildren(said, shown);
+  // Printed before the row was seen: print the real numbers.
+  const done = () => { for (const n of nums) n.span.textContent = n.final; };
+  addEventListener('beforeprint', done);
+  new MutationObserver((_, mo) => {
+    if (row.getAttribute('data-rv') !== 'in') return;
+    mo.disconnect();
+    removeEventListener('beforeprint', done);
+    const t0 = performance.now();
+    const step = (now) => {
+      const u = Math.min(1, (now - t0) / 700), k = 1 - (1 - u) ** 3;
+      for (const n of nums) n.span.textContent = u < 1 ? Math.round(n.to * k).toLocaleString('en-US') : n.final;
+      if (u < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }).observe(row, { attributes: true, attributeFilter: ['data-rv'] });
+}
+
 // 2. Equations draw in. KaTeX (rendered at build time) breaks a display
 //    equation into .base boxes at its relations and binary operators: those are
 //    the terms, and each takes its place in turn. The MathML copy that screen
@@ -107,9 +168,10 @@ readingRail();
 //    once (and the canvases repaint, through scheme.js). The change event runs
 //    before the first frame in the new scheme is painted, so a veil in the old
 //    page colour is laid over that frame and faded out: the new scheme
-//    dissolves in instead of jumping.
+//    dissolves in instead of jumping. A click on the switch reveals the new
+//    scheme as a circle instead (scheme-toggle.js, <html data-ripple>): no veil.
 onScheme(() => {
-  if (reduced.matches || document.hidden) return;
+  if (reduced.matches || document.hidden || document.documentElement.hasAttribute('data-ripple')) return;
   for (const old of document.querySelectorAll('.scheme-veil')) old.remove();
   const veil = document.createElement('div');
   veil.className = 'scheme-veil';
@@ -147,4 +209,25 @@ if (copyButtons.length) {
       status.textContent = btn.classList.contains('copied') ? 'Copied to the clipboard' : '';
     }).observe(btn, { attributes: true, attributeFilter: ['class'] });
   }
+}
+
+// 9. Cover parallax (project pages): the cover art leans a few pixels toward
+//    the pointer and the blurred glow behind it leans the other way, so the
+//    cover sits a little above the page. Mouse only; never under reduced motion.
+const band = document.querySelector('div.container.blog#first-content');
+const coverArt = band?.querySelector('.blog-cover');
+if (band && coverArt && !reduced.matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  let frame = 0, x = 0, y = 0;
+  const put = () => {
+    frame = 0;
+    coverArt.style.setProperty('--par-x', x.toFixed(3));
+    coverArt.style.setProperty('--par-y', y.toFixed(3));
+  };
+  band.addEventListener('pointermove', (e) => {
+    const r = coverArt.getBoundingClientRect();
+    x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)));
+    y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (innerHeight / 2)));
+    if (!frame) frame = requestAnimationFrame(put);
+  });
+  band.addEventListener('pointerleave', () => { x = 0; y = 0; if (!frame) frame = requestAnimationFrame(put); });
 }

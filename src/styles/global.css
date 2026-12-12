@@ -789,7 +789,8 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, .caption a:focu
 
 /* ==========================================================================
    9. More motion (Dec. 2026): figures that wake, equations that draw in,
-      the reading rail, the copy check, the scheme veil
+      the reading rail, the copy check, the scheme veil; (9.6-9.9) charts
+      that draw, the switch ripple, counted headlines, rules drawn across
 
    src/scripts/motion.js arms what starts below the screen (data-rv) and marks
    it in (data-rv="in") on first view. Without the script nothing is armed, so
@@ -879,3 +880,55 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, .caption a:focu
   .code-copy-btn.copied .copy-check path { stroke-dasharray: 1; animation: copy-draw 0.4s cubic-bezier(0.3, 0.6, 0.3, 1) 0.05s both; }
 }
 @keyframes copy-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* 9.6 Charts draw in (ForestPlot.astro): each row's interval line grows out
+   from the reference line at zero (its transform-origin, set in the markup),
+   then its dot pops in and its value fades up, a row every 80 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  .forest[data-rv] .fp-ci { transform-box: view-box; transform: scaleX(0); }
+  .forest[data-rv] .fp-dot { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; }
+  .forest[data-rv] .fp-value { opacity: 0; }
+  .forest[data-rv='in'] .fp-ci { transform: none; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 80ms); }
+  .forest[data-rv='in'] .fp-dot { transform: none; opacity: 1; transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.25s ease; transition-delay: calc(var(--i, 0) * 80ms + 380ms); }
+  .forest[data-rv='in'] .fp-value { opacity: 1; transition: opacity 0.4s ease calc(var(--i, 0) * 80ms + 380ms); }
+}
+
+/* 9.7 Switch ripple: a click on the light/dark switch reveals the new scheme
+   as a circle growing from the switch (scheme-toggle.js animates the clip on
+   the new snapshot). While <html data-ripple> is set the page's named groups
+   (site-nav, art-<slug>; section 6) are unnamed, so the whole page is one
+   snapshot and nothing morphs or fades on its own; the old snapshot stays put
+   under the circle. Reduced motion, or no View Transitions, keeps the veil. */
+html[data-ripple] * { view-transition-name: none !important; }
+html[data-ripple]::view-transition-old(root), html[data-ripple]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-ripple]::view-transition-new(root) { z-index: 1; }
+
+/* 9.8 Headline numbers count up (motion.js wraps each whole number in the
+   index's headline result): even digits in a box as wide as the final number,
+   so the line never reflows while it counts. */
+.idx-count { display: inline-block; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* 9.9 Section rules draw across: the line over a listing (the project index,
+   finished work, publications) is uncovered from left to right as the list
+   arrives, by a strip in the page colour that shrinks off to the right; the
+   rule itself, and the layout, never change. */
+@media (prefers-reduced-motion: no-preference) {
+  .listing > :is(.idx, .other, .paper-list)[data-rv] { position: relative; }
+  .listing > :is(.idx, .other, .paper-list)[data-rv]::before {
+    content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: -1px; height: 1px; pointer-events: none;
+    background: var(--ground); transform-origin: 100% 50%;
+  }
+  .listing > .paper-list[data-rv]::before { top: 0; }
+  .listing > :is(.idx, .other, .paper-list)[data-rv='in']::before { transform: scaleX(0); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@media print { .listing > :is(.idx, .other, .paper-list)::before { display: none; } }
+
+/* 9.10 Cover parallax: motion.js sets --par-x and --par-y (-1 to 1) from the
+   pointer; the cover leans toward it, its glow the other way. `translate`
+   leaves the transforms above (the dark glow's scale) alone. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  div.container.blog#first-content .blog-cover img.foreground,
+  div.container.blog#first-content .blog-cover img.background { transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  div.container.blog#first-content .blog-cover img.foreground { translate: calc(var(--par-x, 0) * 7px) calc(var(--par-y, 0) * 7px); }
+  div.container.blog#first-content .blog-cover img.background { translate: calc(var(--par-x, 0) * -12px) calc(var(--par-y, 0) * -12px); }
+}

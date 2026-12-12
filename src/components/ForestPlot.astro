@@ -6,7 +6,9 @@
  * no script; colours are the site's tokens, so it holds in light and dark.
  * Every row prints its value and interval as text beside the mark (the mark is
  * never the only carrier), each mark has a <title> for a hover tooltip, and the
- * whole figure has a text alternative.
+ * whole figure has a text alternative. src/scripts/motion.js draws the rows in
+ * once when the plot scrolls into view (global.css, 9.6); without it, or under
+ * reduced motion, the plot is simply there.
  */
 interface Row { label: string; value: number; lo?: number; hi?: number; note?: string }
 interface Props {
@@ -28,6 +30,9 @@ const x = (v: number) => PLOT_L + ((v - min) / (max - min)) * (PLOT_R - PLOT_L);
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
 const text = (r: Row) => signed(r.value) + (r.lo !== undefined && r.hi !== undefined ? ` (${signed(r.lo)} to ${signed(r.hi)})` : r.note ? ` (${r.note})` : '');
 const axisY = TOP + rows.length * ROW + 4;
+// Where an interval line starts drawing from (global.css, 9.6): the reference
+// line at zero, or the interval's end nearest it when zero lies outside.
+const from = (r: Row) => x(Math.min(Math.max(0, r.lo ?? 0), r.hi ?? 0));
 ---
 
 <svg class="forest" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt}>
@@ -41,10 +46,10 @@ const axisY = TOP + rows.length * ROW + 4;
   {rows.map((r, i) => {
     const y = TOP + i * ROW + ROW / 2;
     return (
-      <g>
+      <g class="fp-row" style={`--i: ${Math.min(i, 12)}`}>
         <title>{`${r.label}: ${text(r)}`}</title>
         <text class="fp-label" x={LABEL} y={y + 4} text-anchor="end">{r.label}</text>
-        {r.lo !== undefined && r.hi !== undefined && <line class="fp-ci" x1={x(r.lo)} y1={y} x2={x(r.hi)} y2={y}></line>}
+        {r.lo !== undefined && r.hi !== undefined && <line class="fp-ci" x1={x(r.lo)} y1={y} x2={x(r.hi)} y2={y} style={`transform-origin: ${from(r)}px ${y}px`}></line>}
         <circle class="fp-dot" cx={x(r.value)} cy={y} r="5.5"></circle>
         <text class="fp-value" x={PLOT_R + 16} y={y + 4}>{text(r)}</text>
       </g>
