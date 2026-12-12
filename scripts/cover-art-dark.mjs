@@ -138,11 +138,11 @@ function vignette(svg) {
   const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
   const r = Math.hypot(w, h) / 2;
   const stops = [0, 0.25, 0.5, 0.75, 1]
-    .map((t) => `<stop offset="${(VIGNETTE.r0 + (1 - VIGNETTE.r0) * t).toFixed(3)}" stop-color="#000000" stop-opacity="${(VIGNETTE.a * t * t).toFixed(3)}"/>`)
+    .map((t) => `<stop offset="${(VIGNETTE.r0 + (1 - VIGNETTE.r0) * t).toFixed(3)}" stop-color="#0b0b0d" stop-opacity="${(VIGNETTE.a * t * t).toFixed(3)}"/>`)
     .join('');
   return svg.replace(/<\/svg>\s*$/,
     `<defs><radialGradient id="night" gradientUnits="userSpaceOnUse" cx="${w / 2}" cy="${h / 2}" r="${r.toFixed(1)}">` +
-    `<stop offset="0" stop-color="#000000" stop-opacity="0"/>${stops}</radialGradient></defs>` +
+    `<stop offset="0" stop-color="#0b0b0d" stop-opacity="0"/>${stops}</radialGradient></defs>` +
     `<rect width="${w}" height="${h}" fill="url(#night)"/>\n</svg>\n`);
 }
 

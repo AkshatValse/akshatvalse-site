@@ -75,6 +75,17 @@
 .site-nav .social { display: flex; justify-content: space-between; padding-bottom: 0.5em; }
 .site-nav .social a { text-decoration: none; color: inherit; display: block; text-align: center; }
 .site-nav .social i { font-size: 1.15em; }
+/* The light/dark switch: shown once scheme-init.js has run (no script, no switch). */
+.site-nav .scheme-toggle { display: none; appearance: none; background: none !important; border: 0; margin: 0; padding: 0; height: auto; line-height: inherit; color: inherit !important; cursor: pointer; font-size: inherit; text-align: center; }
+:root[data-scheme-ready] .site-nav .scheme-toggle { display: block; }
+.site-nav .scheme-toggle .to-light { display: none; }
+.site-nav .scheme-toggle[data-now='dark'] .to-light { display: inline-block; }
+.site-nav .scheme-toggle[data-now='dark'] .to-dark { display: none; }
+.site-nav .scheme-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-nav .scheme-toggle i { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .site-nav .scheme-toggle:hover i { transform: rotate(-22deg); }
+}
 /* A small plane under the current page; site-nav.js flies it to the link you point at. */
 .site-nav .menu-plane {
   position: absolute; bottom: -0.4em; left: 0; width: 14px; height: 14px; line-height: 14px; text-align: center;
@@ -246,6 +257,9 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 
 /* Status line under a project's subtitle in the index (home and Research):
    one plain sentence on where the work stands. Tokens, so it holds in both schemes. */
+/* One headline result above the status line, where a project has a public number. */
+.idx-result { display: block; max-width: 46em; font-size: 14px; line-height: 1.45; color: var(--ink); }
+@media screen and (min-width: 992px) { .idx-result { font-size: 15px; } }
 .idx-status { display: block; max-width: 46em; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
 @media screen and (min-width: 992px) { .idx-status { font-size: 14.5px; } }
 
@@ -493,13 +507,16 @@ div.container.blog img { height: auto; }
 }
 
 /* ==========================================================================
-   5. Dark scheme: true black for OLED screens
+   5. Dark scheme: a neutral off-black (#0b0b0d)
 
-   Follows the system setting; nothing is stored and there is no toggle. The
-   page is #000; raised surfaces (code, tables, the title bands) are a few
+   Follows the system setting unless the reader picks a scheme with the switch
+   in the navigation (src/scripts/scheme-toggle.js; the build rewrites every
+   prefers-color-scheme block so html[data-scheme] can force it, see
+   scripts/postcss-scheme.mjs). The
+   page is #0b0b0d; raised surfaces (code, tables, the title bands) are a few
    steps above it. Text is a neutral light gray, as Clarity's #353535 is a
-   neutral dark one. Contrast on #000: --ink 15.8:1, --ink-2 8.6:1, --ink-3
-   5.2:1; the accent (Clarity's own slide-dot pink) 10.1:1.
+   neutral dark one. Contrast on #0b0b0d: --ink 15.1:1, --ink-2 8.2:1, --ink-3
+   5.0:1; the accent (Clarity's own slide-dot pink) 9.6:1.
 
    The canvases read these tokens and repaint when the scheme changes
    (src/scripts/scheme.js). Data colours on black come from dusk
@@ -513,20 +530,20 @@ div.container.blog img { height: auto; }
   /* dark tokens */
   :root {
     color-scheme: dark;
-    --ground: #000000;
-    --panel: #0f0f10;
-    --field: #1d1d1f;
+    --ground: #0b0b0d;
+    --panel: #141417;
+    --field: #222225;
     --ink: #e2e2e2;
     --ink-2: #a7a7a8;
     --ink-3: #828283;
-    --rule: #262628;
-    --rule-strong: #4a4a4d;
-    --band: #111315;
+    --rule: #2b2b2e;
+    --rule-strong: #4e4e52;
+    --band: #16181b;
     --accent: #e2a3a3;
     --seq-lo: #626f99;
     --seq-mid: #9d8aea;
     --seq-hi: #f3d0e6;
-    --sim-bg: #0b0b0c;
+    --sim-bg: #121215;
     --sim-contour: #8c8c93;
     --sim-reverse: 0;
   }
@@ -538,7 +555,7 @@ div.container.blog img { height: auto; }
   hr { border-top-color: var(--rule-strong); border-bottom-color: transparent; }
   hr.hard { border-top-color: rgba(255, 255, 255, 0.45); }
   hr.soft { border-top-color: rgba(255, 255, 255, 0.12); }
-  ::selection { color: #000; background: var(--ink); }
+  ::selection { color: var(--ground); background: var(--ink); }
   a:hover { text-decoration-color: var(--accent); }
   a:focus-visible, button:focus-visible, .button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
@@ -565,19 +582,19 @@ div.container.blog img { height: auto; }
 
   /* Tables: Clarity's zebra rows, one step above the page */
   table tbody tr { border-color: var(--rule-strong); }
-  table tbody tr:nth-child(2n+1) { background-color: #161617; }
+  table tbody tr:nth-child(2n+1) { background-color: #18181b; }
   table tbody tr:first-child { border-top-color: var(--ground); }
   table tbody tr:last-child { border-bottom-color: var(--ground); }
-  table tbody tr td.gray { background-color: #161617 !important; }
+  table tbody tr td.gray { background-color: #18181b !important; }
   table tbody tr td.nogray { background-color: var(--panel) !important; }
   table tfoot { border-top-color: var(--ground); }
   table.alt tbody tr td { border-color: var(--ground); }
 
   /* Code and BibTeX: Clarity's pale code panel, and highlight.js 'foundation'
-     recoloured for the dark panel (each token 4.5:1 or more on #141415). */
+     recoloured for the dark panel (each token 4.5:1 or more on #17171a). */
   code { background-color: rgba(255, 255, 255, 0.06); border-color: var(--rule-strong); color: var(--ink-2); }
-  pre code { background-color: #141415 !important; color: var(--ink); }
-  .hljs { background: #141415; color: var(--ink); }
+  pre code { background-color: #17171a !important; color: var(--ink); }
+  .hljs { background: #17171a; color: var(--ink); }
   .code-copy-btn, .code-copy-btn:hover, .code-copy-btn:active { background-color: var(--field); color: var(--ink); }
   .hljs-comment, .hljs-quote { color: #9a9a8a; }
   .hljs-keyword, .hljs-selector-tag, .hljs-code, .hljs-number, .hljs-literal { color: #5fd0d0; }
@@ -596,12 +613,12 @@ div.container.blog img { height: auto; }
   .before figcaption, .after figcaption { color: var(--ink); }
 
   /* Clarity's floating contents (navbar.js injects its own light styles) */
-  body .nav-container { background: rgba(0, 0, 0, 0.72); }
+  body .nav-container { background: rgba(11, 11, 13, 0.76); }
   body .nav-container .nav-item { color: var(--ink-3); }
   body .nav-container .nav-item.active, body .nav-container .current-section { color: var(--ink); }
   body .nav-container .nav-collapse, body .nav-container .nav-close { color: var(--ink-2); }
   @media (max-width: 767px) {
-    body .nav-container, body .nav-container.expanded { background: rgba(0, 0, 0, 0.94); }
+    body .nav-container, body .nav-container.expanded { background: rgba(11, 11, 13, 0.95); }
     body .nav-container .nav-header, body .nav-container .nav-item { border-bottom-color: rgba(255, 255, 255, 0.1); }
   }
 
@@ -610,9 +627,9 @@ div.container.blog img { height: auto; }
   @media screen and (max-width: 769px) {
     .site-nav, .site-nav.on-dark { background: var(--ground); color: var(--ink); }
     .site-nav .menu-toggle { color: var(--ink); }
-    .site-nav .nav-panel { background-color: rgba(0, 0, 0, 0.88); }
+    .site-nav .nav-panel { background-color: rgba(11, 11, 13, 0.9); }
   }
-  .skip-link { background: var(--ink); color: #000; }
+  .skip-link { background: var(--ink); color: var(--ground); }
 
   /* Listings, About, CV */
   .paper-row .paper .status,
@@ -630,13 +647,13 @@ div.container.blog img { height: auto; }
   .figure-caption { color: var(--ink); }
   .legend-ramp { outline-color: var(--rule-strong); }
 
-  /* Project colours (src/data/themes.ts) on black. Every title band is the
-     page's own #000 (the owner wants AMOLED-black screens): no navy, no wash.
+  /* Project colours (src/data/themes.ts) on the dark ground. Every title band is
+     the page's own colour: no navy, no wash.
      The only light behind the cover is Clarity's blurred copy of it, kept as a
      faint glow. On the Research index the frames keep a dark wash of their
      colour, so the projects stay told apart. Inline styles carry the light
      colours, hence !important here. */
-  div.container.blog#first-content, div.container.blog#first-content[data-theme] { background: #000 !important; }
+  div.container.blog#first-content, div.container.blog#first-content[data-theme] { background: var(--ground) !important; }
   /* Dec. 2026: on black a night cover had no edge and its glow showed on one side only. The cover
      takes a hairline of light, and the blurred copy behind it is a little larger and brighter, so
      the halo is even all round and the cover reads as an object, not a hole in the page. */
@@ -848,7 +865,7 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, .caption a:focu
 /* 9.4 Scheme switch: a veil in the old page colour over the first frame of
    the new scheme, faded out (motion.js lays it; never under reduced motion). */
 .scheme-veil { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: #ffffff; animation: veil-out 0.55s cubic-bezier(0.4, 0, 0.2, 1) both; }
-.scheme-veil[data-from='dark'] { background: #000000; }
+.scheme-veil[data-from='dark'] { background: #0b0b0d; }
 @keyframes veil-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scheme-veil { display: none; } }
 

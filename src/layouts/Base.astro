@@ -126,7 +126,9 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)" />
+    <!-- The reader's own light/dark choice, applied before first paint (external: the CSP allows no inline script). -->
+    <script is:inline src="/scheme-init.js"></script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -203,6 +205,7 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
               <a href={PROFILE.github} rel="me" aria-label="GitHub"><Icon name="github" /></a>
               <a href={PROFILE.linkedin} rel="me" aria-label="LinkedIn"><Icon name="linkedin" /></a>
               <a href={`mailto:${PROFILE.email}`} aria-label="Email"><Icon name="mail" /></a>
+              <button type="button" class="scheme-toggle" aria-label="Switch to dark mode"><i class="fa-solid fa-moon to-dark" aria-hidden="true"></i><i class="fa-solid fa-sun to-light" aria-hidden="true"></i></button>
             </div>
           </div>
         </div>
@@ -242,6 +245,7 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
     <script is:inline src="/clarity/assets/scripts/main.js"></script>
     <script>
       import '../scripts/site-nav.js';
+      import '../scripts/scheme-toggle.js';
     </script>
     <script>
       import '../scripts/read-beacon.js';

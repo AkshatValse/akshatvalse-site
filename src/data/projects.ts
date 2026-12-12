@@ -34,6 +34,8 @@ interface ProjectData {
   group: 'current' | 'past' | 'course';
   /** One plain line shown with the project wherever it is listed (HTML): the status of current work; for finished work, what was built and found. */
   statusLine: string;
+  /** Current projects with a public number: one headline result, shown on the home page and Research. */
+  headline?: string;
   /** Finished projects only: the neutral dated line at the top of the page. */
   dated?: string;
   dates: string;
@@ -65,6 +67,7 @@ const DATA: ProjectData[] = [
     tags: ['LLM serving', 'KV cache', 'queueing', 'registered experiments'],
     group: "current",
     statusLine: "Preprint, arXiv:2611.08902. An extended paper is in preparation for submission.",
+    headline: 'In registered tests, a 200-session burst left the engine at zero cache hits in all 30 runs, and a session cap rescued all 9 established traps.',
   },
   {
     slug: 'langevin',
@@ -84,6 +87,7 @@ const DATA: ProjectData[] = [
     tags: ['MCMC', 'SDEs', 'diffusion models'],
     group: "current",
     statusLine: "Manuscript in preparation, with David Herzog, O. Smith and D. Wu.",
+    headline: 'Public benchmark: the estimator recovers the exact effective diffusivity 0.62386 within its error (0.6218 ± 0.0098).',
   },
   {
     slug: 'neural-pde-stability',

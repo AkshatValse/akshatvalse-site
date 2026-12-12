@@ -25,6 +25,7 @@
  * other project's figure. The rare-failure diagram's footer is rewritten below
  * to "problem only", and the build fails if the old footer survives.
  */
+import ForestPlot from '../../components/ForestPlot.astro';
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import Container from '../../components/clarity/Container.astro';
 import NoteRow from '../../components/clarity/NoteRow.astro';
@@ -623,6 +624,23 @@ const ROWS = [
         mazes and Mastermind, restarting on Countdown.
       </p></li>
     </ul>
+    <ForestPlot
+      axis="Continuing minus restarting, points of success"
+      min={-10} max={70} ticks={[0, 20, 40, 60]}
+      alt="Interval plot of the within-task contrast between continuing a run and restarting it, in points of success, with 95% intervals. Claude Haiku 5.5: plus 55.5, 47.2 to 64.0. Claude Sonnet 5.5: plus 32.1, 26.2 to 39.1. Open 8B model at 20 steps: plus 4.6, minus 3.3 to plus 13.3. Open 8B model at 40 steps: plus 10.1, 2.6 to 17.8. Second open model at 20 steps: plus 4.3, minus 4.2 to plus 13.4."
+      rows={[
+        { label: 'Claude Haiku 5.5', value: 55.5, lo: 47.2, hi: 64.0 },
+        { label: 'Claude Sonnet 5.5', value: 32.1, lo: 26.2, hi: 39.1 },
+        { label: 'Open 8B model, 20 steps', value: 4.6, lo: -3.3, hi: 13.3 },
+        { label: 'Open 8B model, 40 steps', value: 10.1, lo: 2.6, hi: 17.8 },
+        { label: 'Second open model, 20 steps', value: 4.3, lo: -4.2, hi: 13.4 },
+      ]}
+    />
+    <p class="caption">
+      <b>Figure 8.</b> Continuing a run against restarting it, measured within tasks: the difference
+      in success, in points, with its 95% interval, for the five sets of runs. To the right of zero,
+      continuing did better. The numbers are those of the final report.
+    </p>
     <p class="text">
       Limits the report states: the puzzles were chosen for a different purpose, the Claude runs had
       been analysed in other ways before this test was fixed, the horizons of 20 to 40 steps are short
@@ -667,7 +685,7 @@ const ROWS = [
       <text x="340" y="273" font-size="14.5" text-anchor="middle">final report, Dec. 2026</text>
     </svg>
     <p class="caption">
-      <b>Figure 8.</b> How the project was set up. The pilot designs and the content of
+      <b>Figure 9.</b> How the project was set up. The pilot designs and the content of
       the kill criteria are not public. The rare-failure pilot stopped at tuning; the restart pilot
       led to the results above.
     </p>

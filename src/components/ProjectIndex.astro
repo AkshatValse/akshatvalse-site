@@ -31,6 +31,7 @@ const { projects = CURRENT } = Astro.props;
         <div class="idx-text">
           <h3 class="idx-title">{p.short}</h3>
           <span class="idx-sub">{p.subtitle}</span>
+          {p.headline && <span class="idx-result">{p.headline}</span>}
           <span class="idx-status" set:html={p.statusLine} />
         </div>
         <span class="idx-badge">{p.badge}</span>

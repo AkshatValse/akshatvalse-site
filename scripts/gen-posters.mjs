@@ -367,7 +367,8 @@ function rareTailPoster() {
 .a{stroke:var(--ink-2,#59636a);stroke-width:1;fill:none}
 .l{fill:var(--ink-2,#59636a);font:11px var(--font-mono,monospace)}
 .rf{stroke:var(--ink,#101619);stroke-width:1;stroke-dasharray:6 4;fill:none}
-@media (prefers-color-scheme:dark){.rt-m [style]:not(.rt-f){stroke:var(--d)}.rt-m .rt-f{fill:var(--d)}}
+@media (prefers-color-scheme:dark){:root:not([data-scheme=light]) .rt-m [style]:not(.rt-f){stroke:var(--d)}:root:not([data-scheme=light]) .rt-m .rt-f{fill:var(--d)}}
+:root[data-scheme=dark] .rt-m [style]:not(.rt-f){stroke:var(--d)}:root[data-scheme=dark] .rt-m .rt-f{fill:var(--d)}
 </style>
 <g class="g">${grid}</g>
 <g class="a">${ticks}<line x1="${RT_PAD.l}" y1="${SVG_H - RT_PAD.b}" x2="${SVG_W - RT_PAD.r}" y2="${SVG_H - RT_PAD.b}"/></g>

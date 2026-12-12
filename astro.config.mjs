@@ -3,6 +3,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import scheme from './scripts/postcss-scheme.mjs';
 
 /**
  * Canonical origin. Change this if the domain changes; it feeds the sitemap and
@@ -29,6 +30,8 @@ export default defineConfig({
   // Code from Google Fonts, Charter self-hosted under public/clarity/).
 
   vite: {
+    // Lets the light/dark switch override prefers-color-scheme (see the plugin's header).
+    css: { postcss: { plugins: [scheme()] } },
     build: {
       // The simulation islands are the only JS on the site. Keep them as
       // separate chunks so a page that has no figure downloads no physics.

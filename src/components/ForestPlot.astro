@@ -1,0 +1,65 @@
+---
+/**
+ * A small interval plot (Dec. 2026): one row per estimate, a dot at the value
+ * and a line over its interval, on one shared axis with a reference line at
+ * zero. Static SVG, drawn at build time from the numbers passed in, so it needs
+ * no script; colours are the site's tokens, so it holds in light and dark.
+ * Every row prints its value and interval as text beside the mark (the mark is
+ * never the only carrier), each mark has a <title> for a hover tooltip, and the
+ * whole figure has a text alternative.
+ */
+interface Row { label: string; value: number; lo?: number; hi?: number; note?: string }
+interface Props {
+  rows: Row[];
+  /** Axis range and tick positions, in the data's units. */
+  min: number; max: number; ticks: number[];
+  /** Axis title, e.g. "Continuing minus restarting, points of success". */
+  axis: string;
+  /** Text alternative for the whole figure. */
+  alt: string;
+  /** Digits after the point in printed values. */
+  digits?: number;
+}
+const { rows, min, max, ticks, axis, alt, digits = 1 } = Astro.props;
+
+const W = 680, LABEL = 206, PLOT_L = 216, PLOT_R = 470, ROW = 36, TOP = 14;
+const H = TOP + rows.length * ROW + 46;
+const x = (v: number) => PLOT_L + ((v - min) / (max - min)) * (PLOT_R - PLOT_L);
+const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(digits);
+const text = (r: Row) => signed(r.value) + (r.lo !== undefined && r.hi !== undefined ? ` (${signed(r.lo)} to ${signed(r.hi)})` : r.note ? ` (${r.note})` : '');
+const axisY = TOP + rows.length * ROW + 4;
+---
+
+<svg class="forest" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={alt}>
+  {ticks.map((t) => (
+    <g>
+      <line class:list={['fp-grid', { 'fp-zero': t === 0 }]} x1={x(t)} y1={TOP - 4} x2={x(t)} y2={axisY}></line>
+      <text class="fp-tick" x={x(t)} y={axisY + 16} text-anchor="middle">{t === 0 ? '0' : signed(t).replace(/\.0+$/, '')}</text>
+    </g>
+  ))}
+  <text class="fp-axis" x={(PLOT_L + PLOT_R) / 2} y={axisY + 36} text-anchor="middle">{axis}</text>
+  {rows.map((r, i) => {
+    const y = TOP + i * ROW + ROW / 2;
+    return (
+      <g>
+        <title>{`${r.label}: ${text(r)}`}</title>
+        <text class="fp-label" x={LABEL} y={y + 4} text-anchor="end">{r.label}</text>
+        {r.lo !== undefined && r.hi !== undefined && <line class="fp-ci" x1={x(r.lo)} y1={y} x2={x(r.hi)} y2={y}></line>}
+        <circle class="fp-dot" cx={x(r.value)} cy={y} r="5.5"></circle>
+        <text class="fp-value" x={PLOT_R + 16} y={y + 4}>{text(r)}</text>
+      </g>
+    );
+  })}
+</svg>
+
+<style>
+  .forest { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; font-family: 'Poppins', sans-serif; }
+  .fp-grid { stroke: var(--rule); stroke-width: 1; }
+  .fp-zero { stroke: var(--ink-2); stroke-width: 1.25; }
+  .fp-tick, .fp-axis { fill: var(--ink-2); font-size: 12px; }
+  .fp-label { fill: var(--ink); font-size: 13px; }
+  .fp-value { fill: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .fp-ci { stroke: var(--seq-mid); stroke-width: 2; stroke-linecap: round; }
+  .fp-dot { fill: var(--seq-mid); stroke: var(--ground); stroke-width: 2; }
+  @media (forced-colors: active) { .fp-ci { stroke: CanvasText; } .fp-dot { fill: CanvasText; stroke: Canvas; } .fp-grid { stroke: GrayText; } }
+</style>

@@ -10,6 +10,7 @@
  * stay private. Sources: the CV research entry, the public overview README
  * (AkshatValse/neural-forecasting-research-overview) and the site's own text.
  */
+import ForestPlot from '../../components/ForestPlot.astro';
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import Container from '../../components/clarity/Container.astro';
 import Icon from '../../components/clarity/Icon.astro';
@@ -356,6 +357,22 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
         registered test was underpowered at 6 hours.
       </p></li>
     </ul>
+    <ForestPlot
+      axis="Change in excess misses per upward volatility shift"
+      min={-3} max={0.5} ticks={[-3, -2, -1, 0]} digits={2}
+      alt="Interval plot from the simulation, at the 90% level: the change in excess misses per upward volatility shift when early feedback is used, against a matched twin without it, with intervals. At a 1-hour horizon: 0.00, where early feedback is impossible and the two are identical. At 6 hours: minus 0.48, minus 0.68 to minus 0.28. At 24 hours: minus 1.66, minus 2.74 to minus 0.58."
+      rows={[
+        { label: '1-hour horizon', value: 0, note: 'identical' },
+        { label: '6-hour horizon', value: -0.48, lo: -0.68, hi: -0.28 },
+        { label: '24-hour horizon', value: -1.66, lo: -2.74, hi: -0.58 },
+      ]}
+    />
+    <p class="caption">
+      <b>Figure 4.</b> Simulation, 90% level: the change in excess misses per upward volatility
+      shift when early feedback is used, against a matched twin without it, with the report's
+      intervals. To the left of zero, early feedback removed misses. At one hour no miss can be
+      known early, so the two are identical.
+    </p>
     <p class="text">
       The report, code and experiment logs are not public.
     </p>
