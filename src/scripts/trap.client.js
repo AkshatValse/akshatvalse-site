@@ -15,6 +15,12 @@
  * Story mode (TrapStory.astro): on a wide screen with motion allowed, the
  * section is pinned and the reader's scroll is the clock instead. The scene
  * only ever runs forward; scrolling back redraws the bins already computed.
+ *
+ * Crossing mode (every other screen, motion allowed): nothing is pinned, but
+ * the scroll is still the clock while the band crosses the screen, through
+ * the same beats: the run starts just before the burst as the band's top comes
+ * in at 90% of the screen height and reaches the end (the cap released) as it
+ * nears the top. The figure has no play control of its own, so scroll keeps it.
  */
 
 import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL, GATES } from '../sim/trap.js';
@@ -65,7 +71,7 @@ export function mountTrap(root) {
   const beats = story ? [...story.querySelectorAll('[data-beat]')] : [];
   const wide = matchMedia('(min-width: 60em) and (min-height: 36em)');
   const P = [0, 0.3, 0.55, 1];    // scroll progress at which each beat starts, and the end
-  let storyOn = false, shown = -1, scrollRaf = 0;
+  let storyOn = false, crossOn = false, shown = -1, scrollRaf = 0;
 
   const plan = displayPlan();
   let scene = null, drawn = [0, 0], dpr = 1, size = [];
@@ -189,15 +195,24 @@ export function mountTrap(root) {
     if (t >= H) tell('sim:trap-end');
   }
 
-  /** Story mode: draw the run up to the clock that the scroll position gives. */
+  /** Scroll progress, 0 to 1: through the pinned section (story), or of the band crossing the screen. */
+  function progress() {
+    if (storyOn) {
+      const r = story.getBoundingClientRect();
+      return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+    }
+    const r = root.getBoundingClientRect(), from = innerHeight * 0.9, to = innerHeight * 0.05;
+    return Math.min(1, Math.max(0, (from - r.top) / Math.max(1, from - to)));
+  }
+
+  /** Story and crossing modes: draw the run up to the clock that the scroll position gives. */
   function scrub() {
     scrollRaf = 0;
-    if (!storyOn || disposed || !started) return;
+    if (!(storyOn || crossOn) || disposed || !started) return;
     try {
-      const r = story.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+      const p = progress();
       const k = p < P[1] ? 0 : p < P[2] ? 1 : 2;
-      beats.forEach((b, i) => b.toggleAttribute('data-on', i === k));
+      if (storyOn) beats.forEach((b, i) => b.toggleAttribute('data-on', i === k));
       const t = knots[k] + ((p - P[k]) / (P[k + 1] - P[k])) * (knots[k + 1] - knots[k]);
       const nb = Math.min(nBins, Math.floor(t / BIN));
       if (nb === shown) return;
@@ -215,24 +230,22 @@ export function mountTrap(root) {
   }
   const onScroll = () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(scrub); };
 
-  /** Enter or leave story mode as the window crosses the wide-screen query. */
+  /** Enter or leave story mode (pinned) or crossing mode as the window crosses the wide-screen query. */
   function setStory() {
-    const on = !!story && knots.length === 4 && wide.matches && !reduced.matches && !disposed;
-    if (on === storyOn) return;
-    storyOn = on;
+    const able = !!story && knots.length === 4 && !reduced.matches && !disposed;
+    const on = able && wide.matches, cross = able && !on;
+    if (on === storyOn && cross === crossOn) return;
+    storyOn = on; crossOn = cross;
     stop();
     story.toggleAttribute('data-story-on', on);
-    if (on) {
-      if (!started) start(); else { layout(); reset(); }
-      shown = -1;
-      addEventListener('scroll', onScroll, { passive: true });
-      scrub();
-    } else {
-      removeEventListener('scroll', onScroll);
-      for (const b of beats) b.removeAttribute('data-on');
-      if (started && !disposed) { layout(); reset(); }
-      sync();
-    }
+    if (!on) for (const b of beats) b.removeAttribute('data-on');
+    if (on || cross) addEventListener('scroll', onScroll, { passive: true });
+    else removeEventListener('scroll', onScroll);
+    if (on && !started) start();
+    else if (started && !disposed) { layout(); reset(); }
+    shown = -1;
+    sync();
+    scrub();
   }
 
   function start() {
@@ -245,8 +258,9 @@ export function mountTrap(root) {
       for (const c of canvases) c.hidden = false;
       root.setAttribute('data-live', '');
       tell('sim:trap-start');
+      if (storyOn || crossOn) { shown = -1; scrub(); }
     }
-    if (storyOn) return;
+    if (storyOn || crossOn) return;
     running = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);
@@ -259,10 +273,15 @@ export function mountTrap(root) {
   }
 
   function sync() {
+    // In crossing mode start() only sets the canvases up the first time the band is near; the scroll drives it.
     if (!storyOn && visible && !document.hidden && !reduced.matches && !disposed) start(); else stop();
   }
 
-  const io = new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; sync(); }, { rootMargin: '96px' });
+  const io = new IntersectionObserver((entries) => {
+    visible = entries[0].isIntersecting;
+    sync();
+    if (visible && crossOn) onScroll();
+  }, { rootMargin: '96px' });
   io.observe(root);
   document.addEventListener('visibilitychange', sync);
 

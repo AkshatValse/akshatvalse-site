@@ -260,20 +260,20 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 /* One headline result above the status line, where a project has a public number. */
 .idx-result { display: block; max-width: 46em; font-size: 14px; line-height: 1.45; color: var(--ink); }
 @media screen and (min-width: 992px) { .idx-result { font-size: 15px; } }
-/* Research page (data-art='large'): the artwork is the row's main object. A wide
-   banner over the text on phones; a tall frame beside it from 770px, with the
-   stage label moved above the title. The hover card would repeat it, so it is off. */
+/* Home and Research (data-art='large'): the artwork is the row's main object,
+   shown as itself with no coloured frame round it. A square crop over the text
+   on phones; the whole cover beside it from 770px, with the stage label moved
+   above the title. The hover card would repeat it, so it is off. */
 .idx[data-art='large'] .idx-link { grid-template-columns: 2.4em minmax(0, 1fr); grid-template-areas: 'art art' 'num text' '. badge'; row-gap: 0.8em; padding: 1.4em 0 1.6em; }
-.idx[data-art='large'] .idx-art { aspect-ratio: 16 / 9; border-radius: 10px; }
-.idx[data-art='large'] .idx-art img { left: 50%; top: 7%; width: auto; height: 86%; transform: translateX(-50%); border-radius: 4px; }
+.idx[data-art='large'] .idx-art { aspect-ratio: 1 / 1; border-radius: 10px; box-shadow: none; }
+.idx[data-art='large'] .idx-art img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform: none; }
 .idx[data-art='large'] .idx-preview { display: none !important; }
 .idx[data-art='large'] .idx-link:hover .idx-art, .idx[data-art='large'] .idx-link:focus-visible .idx-art { transform: translateY(-3px) scale(1.015); }
 @media screen and (min-width: 770px) {
   .idx[data-art='large'] .idx-link { grid-template-columns: 3.5em minmax(0, 1fr) clamp(12em, 24vw, 16.5em); grid-template-areas: '. . art' 'num badge art' 'num text art' '. . art'; grid-template-rows: 1fr auto auto 1fr; column-gap: 3vw; row-gap: 0.7em; align-items: start; padding: 2.2em 0; }
   .idx[data-art='large'] .idx-num { align-self: start; padding-top: 0.15em; }
   .idx[data-art='large'] .idx-badge { align-self: end; }
-  .idx[data-art='large'] .idx-art { aspect-ratio: 4 / 5; align-self: center; border-radius: 12px; }
-  .idx[data-art='large'] .idx-art img { left: 9%; top: 50%; width: 82%; height: auto; transform: translateY(-50%); }
+  .idx[data-art='large'] .idx-art { aspect-ratio: 3 / 4; align-self: center; border-radius: 12px; }
   .idx[data-art='large'] .idx-title { font-size: clamp(24px, 2.4vw, 34px); }
 }
 .idx-status { display: block; max-width: 46em; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
@@ -288,9 +288,20 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
 .other-body { display: grid; gap: 0.3em; }
 .other-name { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 16px; line-height: 1.35; text-decoration: none; }
 .other-name:hover { opacity: 0.8; }
+/* The row's cover art: a small unframed cover at the end of the row. */
+.other li { grid-template-columns: minmax(0, 1fr) 4.6em; column-gap: 1em; }
+.other-when, .other-body { grid-column: 1; }
+.other-art { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: block; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.other-art > picture { display: contents; }
+.other-art img { display: block; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.other li:hover .other-art { transform: translateY(-2px) scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .other-art { transition: none; } .other li:hover .other-art { transform: none; } }
+@media print { .other-art { display: none; } }
 .other-line { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); max-width: 60em; }
 @media screen and (min-width: 770px) {
-  .other li { grid-template-columns: 1fr 4fr; column-gap: 2vw; align-items: baseline; }
+  .other li { grid-template-columns: 1fr 4fr 7em; column-gap: 2vw; align-items: baseline; padding: 1.3em 0; }
+  .other-when { grid-column: 1; } .other-body { grid-column: 2; }
+  .other-art { grid-column: 3; grid-row: 1; }
 }
 @media screen and (min-width: 1200px) { .other-when { font-size: 15px; } .other-name { font-size: 17px; } .other-line { font-size: 15.5px; } }
 
@@ -953,3 +964,34 @@ html[data-ripple]::view-transition-new(root) { z-index: 1; }
   div.container.blog#first-content .blog-cover img.foreground { translate: calc(var(--par-x, 0) * 7px) calc(var(--par-y, 0) * 7px); }
   div.container.blog#first-content .blog-cover img.background { translate: calc(var(--par-x, 0) * -12px) calc(var(--par-y, 0) * -12px); }
 }
+
+/* 9.11 The diffusivity poster settles (DiffusivityFigure.astro; motion.js
+   arms the poster's <svg> and gives the trace pathLength 1): the estimate is
+   drawn in from left to right, then the +-1 s.e. band fades up while it
+   narrows from a wider spread onto its own place about the dashed reference
+   line (y = 214.69 in the poster's viewBox). The live canvas is not touched. */
+@media (prefers-reduced-motion: no-preference) {
+  .diffusivity .poster-svg > svg[data-rv] path.tr { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .diffusivity .poster-svg > svg[data-rv] path.b { transform-box: view-box; transform-origin: 0 214.69px; transform: scaleY(2.4); fill-opacity: 0; }
+  .diffusivity .poster-svg > svg[data-rv='in'] path.tr { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s cubic-bezier(0.45, 0, 0.25, 1); }
+  .diffusivity .poster-svg > svg[data-rv='in'] path.b { transform: none; fill-opacity: 1; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s, fill-opacity 0.5s ease 0.9s; }
+}
+@media print { .diffusivity .poster-svg > svg[data-rv] :is(path.tr, path.b) { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; fill-opacity: 1 !important; } }
+
+/* 9.12 Schematics draw in (neural-pde-stability's svg.diagram.npde): each is
+   uncovered from left to right on first view. The clip ends a little outside
+   the box, so labels that overhang the viewBox are never cut. */
+@media (prefers-reduced-motion: no-preference) {
+  svg.diagram.npde[data-rv] { clip-path: inset(-2em 100% -2em -2em); }
+  svg.diagram.npde[data-rv='in'] { clip-path: inset(-2em -2em -2em -2em); transition: clip-path 1s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@media print { svg.diagram.npde[data-rv] { clip-path: none !important; } }
+
+/* 9.13 Captions follow (project pages; motion.js sets data-cap on a caption
+   whose figure starts below the screen, and data-cap="in" once the figure is
+   in view): the caption fades in 250 ms after its figure arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.caption, figcaption)[data-cap] { opacity: 0; }
+  :is(.caption, figcaption)[data-cap='in'] { opacity: 1; transition: opacity 0.5s ease 250ms; }
+}
+@media print { [data-cap] { opacity: 1 !important; } }

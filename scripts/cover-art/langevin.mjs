@@ -141,7 +141,21 @@ function regionPath(c) {
 const body = [`<rect width="${W}" height="${H}" fill="${colours[levels.length]}"/>`];
 for (let k = levels.length - 1; k >= 0; k--) body.push(`<path class="m" style="animation-delay:${(k * 0.45).toFixed(2)}s" fill="${colours[k]}" d="${regionPath(levels[k])}"/>`);
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${motionStyle('langevin', { x: CFG.centre[0], y: CFG.centre[1] })}\n${body.join('\n')}\n</svg>\n`;
+// ---- sampler paths (motion only; invisible in the still cover) ----
+// A figure-eight (lemniscate) along the well axis, crossing at the saddle, each lobe a loop on the floor of one
+// well. Three dots run it a third of a lap apart, each with a tail of smaller, fainter dots behind.
+const LAP = 42, TRAILS = 3, TAIL = 6, A = 1.3 * us;
+const eight = Array.from({ length: 120 }, (_, i) => {
+  const t = (2 * Math.PI * i) / 120, d = 1 + Math.sin(t) ** 2;
+  return toXY((A * Math.cos(t)) / d, (A * Math.sin(t) * Math.cos(t)) / d);
+});
+const eightPath = 'M' + eight.map(([x, y]) => `${n1(x)} ${n1(y)}`).join('L') + 'Z';
+for (let j = 0; j < TRAILS; j++) for (let i = TAIL - 1; i >= 0; i--) {
+  const delay = -(j * LAP) / TRAILS + i * 0.2;
+  body.push(`<circle class="p" r="${n1(17 - i * 2.2)}" fill="${OUTER[OUTER.length - 1]}" style="--o:${(0.9 * (1 - i / TAIL) ** 1.5).toFixed(2)};animation-delay:${delay.toFixed(2)}s"/>`);
+}
+
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">\n${motionStyle('langevin', { x: CFG.centre[0], y: CFG.centre[1], path: eightPath, T: LAP })}\n${body.join('\n')}\n</svg>\n`;
 const dest = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '../../public/research/langevin/cover-art.svg');
 writeFileSync(dest, svg);
 console.log(`wrote ${dest} (${svg.length} bytes; ${levels.length} levels, ${nOuter} outer bands; u* = ${us.toFixed(4)}, barrier = ${(-Umin).toFixed(3)})`);

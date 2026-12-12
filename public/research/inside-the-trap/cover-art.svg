@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" width="1200" height="1600">
-<style>@media (prefers-reduced-motion:no-preference){.m{transform-origin:660px 880px;animation:m 60s infinite}@keyframes m{0%{transform:rotate(0deg);animation-timing-function:cubic-bezier(.61,1,.88,1)}25%{transform:rotate(3deg);animation-timing-function:cubic-bezier(.37,0,.63,1)}75%{transform:rotate(-3deg);animation-timing-function:cubic-bezier(.12,0,.39,0)}100%{transform:rotate(0deg)}}}</style>
+<style>@media (prefers-reduced-motion:no-preference){.m{transform-origin:660px 880px;animation:m 180s linear infinite}@keyframes m{to{transform:rotate(360deg)}}}</style>
 <defs>
 <linearGradient id="c0" gradientUnits="userSpaceOnUse" x1="708.7" y1="901.5" x2="663.1" y2="944.6"><stop offset="0" stop-color="#61a2c8"/><stop offset="1" stop-color="#4781a8"/></linearGradient>
 <linearGradient id="c1" gradientUnits="userSpaceOnUse" x1="663.1" y1="944.6" x2="591.6" y2="918.4"><stop offset="0" stop-color="#61a2c8"/><stop offset="1" stop-color="#4781a8"/></linearGradient>

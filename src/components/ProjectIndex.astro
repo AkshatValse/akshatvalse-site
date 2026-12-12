@@ -19,7 +19,7 @@ import { CURRENT, type Project } from '../data/projects';
 interface Props {
   /** The projects to list: the three current ones unless told otherwise. */
   projects?: Project[];
-  /** 'large' (the Research page): the artwork is a large frame beside each row, and the hover card is off. */
+  /** 'large' (the home page and Research): the artwork itself, large and unframed, beside each row (above it on phones); the hover card is off. */
   art?: 'small' | 'large';
 }
 const { projects = CURRENT, art = 'small' } = Astro.props;
@@ -37,7 +37,7 @@ const { projects = CURRENT, art = 'small' } = Astro.props;
           <span class="idx-status" set:html={p.statusLine} />
         </div>
         <span class="idx-badge">{p.badge}</span>
-        <span class="idx-art" data-theme={p.theme} style={p.frame}>
+        <span class="idx-art" data-theme={art === 'large' ? undefined : p.theme} style={art === 'large' ? undefined : p.frame}>
           <picture><source srcset={p.artDark} media="(prefers-color-scheme: dark)" /><img style={`view-transition-name: art-${p.slug}`} src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" /></picture>
         </span>
       </a>

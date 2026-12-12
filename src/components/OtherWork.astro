@@ -3,7 +3,9 @@
  * Finished work, at the foot of the home page and of Research: a ruled list of
  * projects, each with its dates on the left and, on the right, its name (a link
  * to its page, which stays live) over one past-tense line on what was built
- * and found. Used twice: earlier research, and course projects.
+ * and found, and its cover art at the end of the row (the night cover on the
+ * dark scheme; decorative, so hidden from assistive technology: the name is
+ * the link). Used twice: earlier research, and course projects.
  */
 import type { Project } from '../data/projects';
 
@@ -19,6 +21,9 @@ const { projects } = Astro.props;
         <a class="other-name" href={`/research/${p.slug}`}>{p.short}: {p.subtitle}</a>
         <span class="other-line" set:html={p.statusLine} />
       </span>
+      <a class="other-art" href={`/research/${p.slug}`} tabindex="-1" aria-hidden="true">
+        <picture><source srcset={p.artDark} media="(prefers-color-scheme: dark)" /><img src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" /></picture>
+      </a>
     </li>
   ))}
 </ul>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" width="1200" height="1600">
-<style>@media (prefers-reduced-motion:no-preference){.m{transform-origin:600px 1600px;animation:m 9s infinite}@keyframes m{0%,100%{transform:scaleY(1);animation-timing-function:cubic-bezier(.37,0,.63,1)}50%{transform:scaleY(1.022);animation-timing-function:cubic-bezier(.37,0,.63,1)}}}</style>
+<style>@media (prefers-reduced-motion:no-preference){.m{transform-origin:600px 1600px;animation:m 9s infinite}@keyframes m{0%,34%,100%{transform:scaleY(1)}11%{transform:scaleY(1.075);animation-timing-function:cubic-bezier(.37,0,.63,1)}23%{transform:scaleY(.975);animation-timing-function:cubic-bezier(.37,0,.63,1)}0%{animation-timing-function:cubic-bezier(.37,0,.63,1)}}}</style>
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1600" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#63328a"/><stop offset="0.62" stop-color="#4a1b46"/><stop offset="1" stop-color="#4a1b46"/></linearGradient>
 <radialGradient id="glow" cx="600" cy="560" r="720" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f08b95" stop-opacity="0.24"/><stop offset="0.45" stop-color="#f08b95" stop-opacity="0.08"/><stop offset="1" stop-color="#f08b95" stop-opacity="0"/></radialGradient>
@@ -21,21 +21,19 @@
 </defs>
 <rect width="1200" height="1600" fill="url(#sky)"/>
 <circle cx="600" cy="560" r="720" fill="url(#glow)"/>
-<g class="m">
-<path d="M24 1600V1045.6A27.2 27.2 0 0 1 78.4 1045.6V1600Z" fill="url(#c0)"/>
-<path d="M102.4 1600V943.9A27.2 27.2 0 0 1 156.8 943.9V1600Z" fill="url(#c1)"/>
-<path d="M180.8 1600V829.7A27.2 27.2 0 0 1 235.2 829.7V1600Z" fill="url(#c2)"/>
-<path d="M259.2 1600V711.4A27.2 27.2 0 0 1 313.6 711.4V1600Z" fill="url(#c3)"/>
-<path d="M337.6 1600V600.2A27.2 27.2 0 0 1 392 600.2V1600Z" fill="url(#c4)"/>
-<path d="M416 1600V508.6A27.2 27.2 0 0 1 470.4 508.6V1600Z" fill="url(#c5)"/>
-<path d="M494.4 1600V448.3A27.2 27.2 0 0 1 548.8 448.3V1600Z" fill="url(#c6)"/>
-<path d="M572.8 1600V427.2A27.2 27.2 0 0 1 627.2 427.2V1600Z" fill="url(#c7)"/>
-<path d="M651.2 1600V448.3A27.2 27.2 0 0 1 705.6 448.3V1600Z" fill="url(#c8)"/>
-<path d="M729.6 1600V508.6A27.2 27.2 0 0 1 784 508.6V1600Z" fill="url(#c9)"/>
-<path d="M808 1600V600.2A27.2 27.2 0 0 1 862.4 600.2V1600Z" fill="url(#c10)"/>
-<path d="M886.4 1600V711.4A27.2 27.2 0 0 1 940.8 711.4V1600Z" fill="url(#c11)"/>
-<path d="M964.8 1600V829.7A27.2 27.2 0 0 1 1019.2 829.7V1600Z" fill="url(#c12)"/>
-<path d="M1043.2 1600V943.9A27.2 27.2 0 0 1 1097.6 943.9V1600Z" fill="url(#c13)"/>
-<path d="M1121.6 1600V1045.6A27.2 27.2 0 0 1 1176 1045.6V1600Z" fill="url(#c14)"/>
-</g>
+<path class="m" style="animation-delay:0.00s" d="M24 1600V1045.6A27.2 27.2 0 0 1 78.4 1045.6V1600Z" fill="url(#c0)"/>
+<path class="m" style="animation-delay:0.13s" d="M102.4 1600V943.9A27.2 27.2 0 0 1 156.8 943.9V1600Z" fill="url(#c1)"/>
+<path class="m" style="animation-delay:0.26s" d="M180.8 1600V829.7A27.2 27.2 0 0 1 235.2 829.7V1600Z" fill="url(#c2)"/>
+<path class="m" style="animation-delay:0.39s" d="M259.2 1600V711.4A27.2 27.2 0 0 1 313.6 711.4V1600Z" fill="url(#c3)"/>
+<path class="m" style="animation-delay:0.52s" d="M337.6 1600V600.2A27.2 27.2 0 0 1 392 600.2V1600Z" fill="url(#c4)"/>
+<path class="m" style="animation-delay:0.65s" d="M416 1600V508.6A27.2 27.2 0 0 1 470.4 508.6V1600Z" fill="url(#c5)"/>
+<path class="m" style="animation-delay:0.78s" d="M494.4 1600V448.3A27.2 27.2 0 0 1 548.8 448.3V1600Z" fill="url(#c6)"/>
+<path class="m" style="animation-delay:0.91s" d="M572.8 1600V427.2A27.2 27.2 0 0 1 627.2 427.2V1600Z" fill="url(#c7)"/>
+<path class="m" style="animation-delay:1.04s" d="M651.2 1600V448.3A27.2 27.2 0 0 1 705.6 448.3V1600Z" fill="url(#c8)"/>
+<path class="m" style="animation-delay:1.17s" d="M729.6 1600V508.6A27.2 27.2 0 0 1 784 508.6V1600Z" fill="url(#c9)"/>
+<path class="m" style="animation-delay:1.30s" d="M808 1600V600.2A27.2 27.2 0 0 1 862.4 600.2V1600Z" fill="url(#c10)"/>
+<path class="m" style="animation-delay:1.43s" d="M886.4 1600V711.4A27.2 27.2 0 0 1 940.8 711.4V1600Z" fill="url(#c11)"/>
+<path class="m" style="animation-delay:1.56s" d="M964.8 1600V829.7A27.2 27.2 0 0 1 1019.2 829.7V1600Z" fill="url(#c12)"/>
+<path class="m" style="animation-delay:1.69s" d="M1043.2 1600V943.9A27.2 27.2 0 0 1 1097.6 943.9V1600Z" fill="url(#c13)"/>
+<path class="m" style="animation-delay:1.82s" d="M1121.6 1600V1045.6A27.2 27.2 0 0 1 1176 1045.6V1600Z" fill="url(#c14)"/>
 </svg>

@@ -97,6 +97,65 @@ for (const res of document.querySelectorAll('.idx-row .idx-result')) {
   }).observe(row, { attributes: true, attributeFilter: ['data-rv'] });
 }
 
+// 1f. The diffusivity poster settles (DiffusivityFigure.astro, global.css 9.11):
+//     the estimate is drawn from left to right, then its standard-error band
+//     narrows onto the reference line. Only the build-time poster moves; the
+//     live canvas (diffusivity.client.js) is untouched and, when it runs,
+//     replaces the poster as before.
+revealOnView(document.querySelectorAll('.diffusivity .poster-svg > svg'), 0.3, (svg) => {
+  svg.querySelector('path.tr')?.setAttribute('pathLength', '1');
+});
+
+// 1g. Schematics draw in (neural-pde-stability, global.css 9.12): each
+//     diagram is uncovered from left to right, as its arrows read.
+// The wipe clips the svg itself, and a fully clipped element never counts as in view, so each
+// schematic is watched through its parent and marked when that arrives.
+if (!reduced.matches && typeof IntersectionObserver === 'function') {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      for (const svg of e.target.querySelectorAll(':scope > svg.diagram.npde[data-rv]')) svg.setAttribute('data-rv', 'in');
+      io.unobserve(e.target);
+    }
+  }, { threshold: 0.2, rootMargin: '0px 0px -6% 0px' });
+  for (const svg of document.querySelectorAll('svg.diagram.npde')) {
+    if (!svg.parentElement || svg.getBoundingClientRect().top <= innerHeight) continue;
+    svg.setAttribute('data-rv', '');
+    io.observe(svg.parentElement);
+  }
+}
+
+// 1h. Captions follow (project pages, global.css 9.13): a figure's caption
+//     fades in a beat after the figure itself comes into view, so the eye lands
+//     on the plot first. The figure is the element just before the caption
+//     (or, for a <figcaption>, the frame before it). Captions whose figure is
+//     on screen at load are left alone.
+function captionsFollow() {
+  if (reduced.matches || typeof IntersectionObserver !== 'function') return;
+  if (!/^\/research\/[^/]+/.test(location.pathname)) return;
+  const caps = new Map();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      if (e.intersectionRatio < 0.2 && e.intersectionRect.height < innerHeight * 0.2) continue;
+      // A caption that reaches the screen itself is shown too: its figure may have been jumped past, or be clipped by its own reveal.
+      if (e.target.hasAttribute('data-cap')) e.target.setAttribute('data-cap', 'in');
+      for (const c of caps.get(e.target) || []) c.setAttribute('data-cap', 'in');
+      io.unobserve(e.target);
+    }
+  }, { threshold: [0, 0.1, 0.2], rootMargin: '0px 0px -6% 0px' });
+  for (const cap of document.querySelectorAll('main .caption:not(.inline), main figcaption, .container.blog .caption:not(.inline), .container.blog figcaption')) {
+    if (cap.hasAttribute('data-cap')) continue;
+    const fig = cap.previousElementSibling;
+    if (!fig || fig.matches('p, .caption, figcaption')) continue;
+    if (fig.getBoundingClientRect().top <= innerHeight) continue;
+    cap.setAttribute('data-cap', '');
+    io.observe(cap);
+    if (!caps.has(fig)) { caps.set(fig, []); io.observe(fig); }
+    caps.get(fig).push(cap);
+  }
+}
+captionsFollow();
+
 // 2. Equations draw in. KaTeX (rendered at build time) breaks a display
 //    equation into .base boxes at its relations and binary operators: those are
 //    the terms, and each takes its place in turn. The MathML copy that screen

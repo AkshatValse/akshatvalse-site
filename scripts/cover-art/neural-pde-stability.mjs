@@ -88,9 +88,8 @@ const defs = [
 const body = [
   `<rect width="${W}" height="${H}" fill="url(#sky)"/>`,
   `<circle cx="${GLOW.cx}" cy="${GLOW.cy}" r="${GLOW.r}" fill="url(#glow)"/>`,
-  '<g class="m">',
-  ...cols.map((c) => `<path d="${colPath(c)}" fill="url(#c${c.k})"/>`),
-  '</g>',
+  // Each cell carries the motion itself, a little later than the one before: the wave (cover-art-motion.mjs).
+  ...cols.map((c) => `<path class="m" style="animation-delay:${(c.k * 0.13).toFixed(2)}s" d="${colPath(c)}" fill="url(#c${c.k})"/>`),
 ];
 
 // ---- checks ----
