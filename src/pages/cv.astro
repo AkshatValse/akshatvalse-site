@@ -34,10 +34,8 @@ type Course = [name: string, code?: string];
 /** Summer 2027, as registered. */
 const summer2027 = 'ENGL 3140, study abroad in Japan';
 
-const planned: Course[] = [
-  ['Advanced Probability Theory'],
-  ['Advanced Stochastic Processes'],
-];
+/** Spring 2027, as registered (the owner, Dec. 2026). */
+const registered = ['EE 5720X', 'MATH 5620', 'MATH 6450', 'COMS 5270'];
 
 const completed: { group: string; courses: Course[] }[] = [
   {
@@ -215,7 +213,7 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
           <div class="entry-head"><b>Iowa State University, Honors Program</b><span class="when">Aug. 2024 – May 2028 (expected)</span></div>
           <p class="meta">B.S. Statistics · B.S. Mathematics · B.A. Computer Science · B.S. Data Science<br />Cumulative GPA 3.86 / 4.00</p>
         </div>
-        <p><b>Planned, Spring 2027:</b> {planned.map(([name]) => name).join(' · ')}.</p>
+        <p><b>Registered, Spring 2027:</b> {registered.join(' · ')}.</p>
         <p><b>Summer 2027:</b> {summer2027}.</p>
         {completed.map((g) => (
           <div class="table-wrapper">
