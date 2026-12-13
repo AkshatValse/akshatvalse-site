@@ -38,7 +38,7 @@ const { projects = CURRENT, art = 'small' } = Astro.props;
         </div>
         <span class="idx-badge">{p.badge}</span>
         <span class="idx-art" data-theme={art === 'large' ? undefined : p.theme} style={art === 'large' ? undefined : p.frame}>
-          <picture><source srcset={p.artDark} media="(prefers-color-scheme: dark)" /><img style={`view-transition-name: art-${p.slug}`} src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" /></picture>
+          <picture><source srcset={p.artDark} media="(prefers-color-scheme: dark)" /><img class="vt-art" style={`view-transition-name: art-${p.slug}; view-transition-class: art`} src={p.art} alt="" width="1200" height="1600" loading="lazy" decoding="async" /></picture>
         </span>
       </a>
       <span class="idx-preview" aria-hidden="true">

@@ -9,6 +9,8 @@
  * on Inside the Trap). data-decimals keeps that many decimals while counting;
  * the last frame puts back the markup's own text, to the character.
  */
+import { afterReveal } from './after-reveal.js';
+
 const DURATION = 1100;
 
 function arm(box) {
@@ -35,8 +37,13 @@ function arm(box) {
   io.observe(box);
 }
 
+// Armed once the page is on screen (src/scripts/after-reveal.js): reading a
+// strip's position at load forces a layout of the page before its first frame.
+// Only strips still below the screen then are armed, so nothing seen changes.
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && typeof IntersectionObserver === 'function') {
-  for (const box of document.querySelectorAll('[data-numbers]')) {
-    if (box.getBoundingClientRect().top > innerHeight) arm(box);
-  }
+  afterReveal(() => {
+    for (const box of document.querySelectorAll('[data-numbers]')) {
+      if (box.getBoundingClientRect().top > innerHeight) arm(box);
+    }
+  });
 }

@@ -27,6 +27,7 @@ import { TrapScene, displayPlan, hitFraction, BIN, PROTOCOL, GATES } from '../si
 import { seqColor } from '../sim/seq.js';
 import { seqDark, onScheme } from './scheme.js';
 import { note } from './note.js';
+import { afterReveal } from './after-reveal.js';
 
 const SIM_SPEED = 180;          // simulated seconds per wall second: the run takes about 48 s
 const HOLD_MS = 4000;           // rest on the finished run before replaying
@@ -300,6 +301,10 @@ export function mountTrap(root) {
   reduced.addEventListener('change', () => { if (reduced.matches) { dispose(); setStory(); } });
 }
 
-for (const el of document.querySelectorAll('[data-sim="trap"]')) {
-  try { mountTrap(el); } catch (err) { failSafe(el, err); }
-}
+// Mounted once the page is on screen: the poster in the markup is the figure
+// until then, and set-up never delays the first frame or the artwork morph.
+afterReveal(() => {
+  for (const el of document.querySelectorAll('[data-sim="trap"]')) {
+    try { mountTrap(el); } catch (err) { failSafe(el, err); }
+  }
+});

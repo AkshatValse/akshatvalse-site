@@ -42,8 +42,8 @@ const hasCover = !!cover || hasCustomCover;
       <div class="blog-cover">
         <picture>
           {cover.srcDark && <source srcset={cover.srcDark} media="(prefers-color-scheme: dark)" />}
-          <img class="foreground" src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
-          style={(cover.portrait ? 'height: auto; aspect-ratio: 4 / 5; object-fit: cover' : 'height: auto') + (artName ? `; view-transition-name: ${artName}` : '')} fetchpriority="high" />
+          <img class:list={['foreground', { 'vt-art': artName }]} src={cover.src} alt={cover.alt} width={cover.width} height={cover.height}
+          style={(cover.portrait ? 'height: auto; aspect-ratio: 4 / 5; object-fit: cover' : 'height: auto') + (artName ? `; view-transition-name: ${artName}; view-transition-class: art` : '')} fetchpriority="high" />
         </picture>
         <picture>
           {cover.srcDark && <source srcset={cover.srcDark} media="(prefers-color-scheme: dark)" />}

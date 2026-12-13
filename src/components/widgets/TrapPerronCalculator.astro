@@ -102,6 +102,8 @@ const cfg = { cost: COST, wl: MODEL_WL, lamRef: LAMBDA_REF };
 </style>
 
 <script>
+  import { afterReveal } from '../../scripts/after-reveal.js';
+
   interface Cost { a: number; f0: number; b: number; cp: number; Bc: number; delta: number }
   interface Wl { L0: number; step: number; q: number; K: number }
   interface Cfg { cost: Cost; wl: Wl; lamRef: number }
@@ -399,7 +401,9 @@ const cfg = { cost: COST, wl: MODEL_WL, lamRef: LAMBDA_REF };
     ].join('');
   }
 
-  document.querySelectorAll<HTMLElement>('[data-trap-perron]').forEach((root) => {
+  // Computed and drawn once the page is on screen, so the model's start-up work
+  // never delays the first frame or the artwork morph (src/scripts/after-reveal.js).
+  afterReveal(() => document.querySelectorAll<HTMLElement>('[data-trap-perron]').forEach((root) => {
     const cfg = JSON.parse(root.dataset.cfg ?? '{}') as Cfg;
     const W = workloads(cfg);
     const svg = root.querySelector<SVGSVGElement>('[data-plot]')!;
@@ -447,5 +451,5 @@ const cfg = { cost: COST, wl: MODEL_WL, lamRef: LAMBDA_REF };
       b.addEventListener('click', () => { slider.value = b.dataset.preset ?? '1.65'; update(); }));
     update();
     checksOut.innerHTML = runChecks(W, cfg.lamRef);
-  });
+  }));
 </script>
