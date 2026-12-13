@@ -31,11 +31,8 @@ const interests =
 
 type Course = [name: string, code?: string];
 
-/** Summer 2027: study abroad in Japan. */
-const summer2027 = 'Study abroad in Japan';
-
 /**
- * Courses, graduate level first. Spring 2027 is as registered (the owner, Dec. 2026).
+ * Courses, PhD level (6000) first. Spring 2027 is as registered (the owner, Dec. 2026).
  * The completed tables keep the courses most relevant to ML research (the owner asked
  * for a shorter list, Dec. 2026); each table runs from 6000-level down.
  */
@@ -76,13 +73,8 @@ const completed: { group: string; courses: Course[] }[] = [
   },
 ];
 
-/** Iowa State's own description of its course levels (catalog, Information About Courses). */
-const levels = [
-  ['6000', 'graduate courses'],
-  ['5000', 'graduate courses open to qualified undergraduates'],
-  ['3000–4000', 'junior and senior courses'],
-  ['1000–2000', 'first- and second-year courses'],
-];
+/** 6000-level courses at Iowa State are PhD-level graduate courses; the tables mark them. */
+const phd = (code?: string) => /\b6\d{3}/.test(code ?? '');
 
 const manuscripts = [
   {
@@ -225,22 +217,21 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
           <div class="entry-head"><b>Iowa State University, Honors Program</b><span class="when">Aug. 2024 – May 2028 (expected)</span></div>
           <p class="meta">B.S. Statistics · B.S. Mathematics · B.A. Computer Science · B.S. Data Science<br />Cumulative GPA 3.86 / 4.00</p>
         </div>
+        <p class="courses-note">Selected courses relevant to my research, not a complete list.</p>
         <div class="table-wrapper">
           <table>
             <thead><tr><th>Registered · Spring 2027</th><th>Course</th></tr></thead>
-            <tbody>{registered.map(([name, code]) => <tr><td>{name}</td><td>{code}</td></tr>)}</tbody>
+            <tbody>{registered.map(([name, code]) => <tr><td>{name}{phd(code) && <span class="phd">PhD level</span>}</td><td>{code}</td></tr>)}</tbody>
           </table>
         </div>
-        <p><b>Summer 2027:</b> {summer2027}.</p>
         {completed.map((g) => (
           <div class="table-wrapper">
             <table>
               <thead><tr><th>Completed · {g.group}</th><th>Course</th></tr></thead>
-              <tbody>{g.courses.map(([name, code]) => <tr><td>{name}</td><td>{code}</td></tr>)}</tbody>
+              <tbody>{g.courses.map(([name, code]) => <tr><td>{name}{phd(code) && <span class="phd">PhD level</span>}</td><td>{code}</td></tr>)}</tbody>
             </table>
           </div>
         ))}
-        <p class="levels">Course levels at Iowa State: {levels.map(([n, what], i) => <>{i > 0 && ' · '}<b>{n}</b> {what}</>)}.</p>
       </div>
 
       <div class="about-label" id="preprints"><p role="heading" aria-level="2">02&nbsp;/&nbsp;Preprints</p></div>
@@ -341,7 +332,9 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
   .about-body .table-wrapper { font-size: 18px; padding: 0.6em 0 1.2em; }
   .about-body table td:last-child, .about-body table th:last-child { white-space: nowrap; width: 1%; }
   .about-body .entry + .table-wrapper { padding-top: 1.2em; }
-  .about-body .levels { font-size: 15px; color: var(--ink-2, #666); margin-top: 0.2em; }
+  .about-body .courses-note { font-size: 15px; color: var(--ink-2); margin: 1.2em 0 0; }
+  .about-body .courses-note + .table-wrapper { padding-top: 0.4em; }
+  .about-body .phd { display: inline-block; margin-left: 0.6em; padding: 0.05em 0.5em; border: 1px solid currentColor; border-radius: 0.8em; font-size: 0.7em; letter-spacing: 0.04em; vertical-align: 0.1em; white-space: nowrap; opacity: 0.75; }
 
   /* Anchors land below the fixed phone menu bar. */
   .about-label { scroll-margin-top: 80px; }
