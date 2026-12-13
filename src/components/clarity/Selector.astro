@@ -32,7 +32,11 @@ const first = options[0];
 </style>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-selection]').forEach((root) => {
+  import { afterReveal } from '../../scripts/after-reveal.js';
+  // Set up once the page is on screen: measuring the select's text at load
+  // forces a layout of the whole page before its first frame (about 50 ms on
+  // Inside the Trap), and the other images need not compete with the page.
+  afterReveal(() => document.querySelectorAll<HTMLElement>('[data-selection]').forEach((root) => {
     const options = JSON.parse(root.dataset.options ?? '[]') as { value: string; label: string; src: string }[];
     const select = root.querySelector<HTMLSelectElement>('[data-select]')!;
     const img = root.querySelector<HTMLImageElement>('[data-img]')!;
@@ -49,5 +53,5 @@ const first = options[0];
       fit();
     });
     fit();
-  });
+  }));
 </script>
