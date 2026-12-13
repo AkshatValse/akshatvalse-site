@@ -941,7 +941,11 @@ p a:not([class]):focus-visible, li a:not([class]):focus-visible, .caption a:focu
    (site-nav, art-<slug>; section 6) are unnamed, so the whole page is one
    snapshot and nothing morphs or fades on its own; the old snapshot stays put
    under the circle. Reduced motion, or no View Transitions, keeps the veil. */
-html[data-ripple] * { view-transition-name: none !important; }
+/* Only the named elements are matched (not every element on the page), so
+   setting and clearing data-ripple restyles a handful of elements instead of
+   the whole page: on a long project page that whole-page restyle was most of
+   the hitch at the start of the switch. */
+html[data-ripple] :is(.site-nav, .vt-art) { view-transition-name: none !important; }
 html[data-ripple]::view-transition-old(root), html[data-ripple]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-ripple]::view-transition-new(root) { z-index: 1; }
 
