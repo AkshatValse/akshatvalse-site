@@ -995,3 +995,22 @@ html[data-ripple]::view-transition-new(root) { z-index: 1; }
   :is(.caption, figcaption)[data-cap='in'] { opacity: 1; transition: opacity 0.5s ease 250ms; }
 }
 @media print { [data-cap] { opacity: 1 !important; } }
+
+/* ==========================================================================
+   10. Long pages draw only what is near the screen (Dec. 2026)
+
+   On a project page every content block after the title band is skipped
+   (styled and laid out only roughly) until it comes near the screen, so the
+   first frame after a page change, and a light/dark switch, no longer wait
+   on a 25,000 px page of equations and figures. Each block keeps a 900 px
+   placeholder height until it has been drawn once, then remembers its real
+   height (auto). Find in page, links to a section and screen readers still
+   reach everything. Browsers without :has() or content-visibility draw the
+   whole page, as before. Print draws everything.
+   ========================================================================== */
+
+main:has(> #first-content) > .container.blog:not(#first-content):not(.first) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+@media print { main > .container.blog { content-visibility: visible; } }
