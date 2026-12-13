@@ -266,7 +266,7 @@ h2.section-heading { font-size: 24px; padding: 1.5vh 0; }
    above the title. The hover card would repeat it, so it is off. */
 .idx[data-art='large'] .idx-link { grid-template-columns: 2.4em minmax(0, 1fr); grid-template-areas: 'art art' 'num text' '. badge'; row-gap: 0.8em; padding: 1.4em 0 1.6em; }
 .idx[data-art='large'] .idx-art { aspect-ratio: 1 / 1; border-radius: 10px; box-shadow: none; }
-.idx[data-art='large'] .idx-art img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform: none; }
+.idx[data-art='large'] .idx-art img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform: none; border-radius: inherit; }
 .idx[data-art='large'] .idx-preview { display: none !important; }
 .idx[data-art='large'] .idx-link:hover .idx-art, .idx[data-art='large'] .idx-link:focus-visible .idx-art { transform: translateY(-3px) scale(1.015); }
 @media screen and (min-width: 770px) {
@@ -744,8 +744,18 @@ div.container.blog img { height: auto; }
   /* No double exposure: the old page is gone in 130 ms, before the new one
      starts at 150 ms, so two pages' text is never on screen together. Only
      the artwork is seen in both, as it morphs (400 ms). */
-  ::view-transition-old(root) { animation: vt-out 130ms cubic-bezier(0.4, 0, 1, 1) both; }
-  ::view-transition-new(root) { animation: vt-in 250ms cubic-bezier(0, 0, 0.2, 1) 150ms both; }
+  ::view-transition-old(root) { animation: vt-out 120ms cubic-bezier(0.4, 0, 1, 1) both; }
+  /* Dec. 2026: the new page starts at 90 ms, a beat before the old one is fully
+     gone, so the screen never empties to bare ground between them (it used to
+     start at 150 ms, after a blank frame or two). The overlap is 30 ms at the
+     faint ends of both fades. */
+  ::view-transition-new(root) { animation: vt-in 240ms cubic-bezier(0, 0, 0.2, 1) 90ms both; }
+  /* The artwork keeps its shape in flight: the Home and Research rows crop it
+     (square on phones) while the page shows it whole, so each snapshot fills
+     the morphing box and is cropped by it instead of poking out of it. Both
+     images carry view-transition-class: art (ProjectIndex.astro, TitleBand.astro);
+     browsers without that class keep the default. */
+  ::view-transition-old(*.art), ::view-transition-new(*.art) { height: 100%; object-fit: cover; }
 }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
