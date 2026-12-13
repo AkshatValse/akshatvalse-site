@@ -14,7 +14,7 @@ const first = options[0];
 ---
 
 <div class="selection-display" data-selection data-options={JSON.stringify(options)}>
-  <img class="fig" data-img src={first.src} alt={`${alt}: ${first.label}`} width={first.width} height={first.height} />
+  <img class="fig" data-img src={first.src} alt={`${alt}: ${first.label}`} width={first.width} height={first.height} loading="lazy" decoding="async" />
   <p class="caption selection">
     <b>{label}: </b><br />
     {lead}
@@ -36,6 +36,12 @@ const first = options[0];
   // Set up once the page is on screen: measuring the select's text at load
   // forces a layout of the whole page before its first frame (about 50 ms on
   // Inside the Trap), and the other images need not compete with the page.
+  //
+  // The figures are large SVG files (Inside the Trap: 330 KB and 217 KB), and
+  // the browser reads an SVG image on the main thread when it arrives: fetched
+  // at load, they stalled the first frames of the page for 70 to 130 ms. So the
+  // shown figure loads lazily, and measuring the select and fetching the other
+  // figures wait until the figure is about a screen away from view.
   afterReveal(() => document.querySelectorAll<HTMLElement>('[data-selection]').forEach((root) => {
     const options = JSON.parse(root.dataset.options ?? '[]') as { value: string; label: string; src: string }[];
     const select = root.querySelector<HTMLSelectElement>('[data-select]')!;
@@ -46,12 +52,17 @@ const first = options[0];
       measure.textContent = select.options[select.selectedIndex].text;
       select.style.width = `${measure.offsetWidth + 34}px`;
     };
-    options.slice(1).forEach((o) => { const i = new Image(); i.src = o.src; });
     select.addEventListener('change', () => {
       const o = options.find((x) => x.value === select.value);
       if (o) { img.src = o.src; img.alt = `${base}: ${o.label}`; }
       fit();
     });
-    fit();
+    const near = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      options.slice(1).forEach((o) => { const i = new Image(); i.decoding = 'async'; i.src = o.src; });
+      fit();
+    }, { rootMargin: '100% 0px' });
+    near.observe(root);
   }));
 </script>
