@@ -119,6 +119,19 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
 ---
 
 <!doctype html>
+
+/**
+ * Speculation rules (Chrome, Edge): a link to one of the site's pages that is
+ * pointed at for a moment, or pressed, has its page loaded in the background,
+ * so the click opens it at once and the artwork morph starts without a wait.
+ * Other browsers ignore it. The visit log already tells these loads apart
+ * (Sec-Purpose: prefetch;prerender is stored as a prefetch, and the read
+ * beacon sends only once the page has been seen; analytics/visit.js).
+ * The CSP allows this one inline block with 'inline-speculation-rules'.
+ */
+const speculation = {
+  prerender: [{ where: { href_matches: ['/', '/research', '/research/:slug', '/about', '/cv'] }, eagerness: 'moderate' }],
+};
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -186,6 +199,7 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
 
   <body>
     <a class="skip-link" href="#first-content">Skip to content</a>
+    <script type="speculationrules" set:html={JSON.stringify(speculation)} />
 
     <!-- Navigation: menu, social icons, and a small plane that flies to the link you point at; a full-screen menu on phones -->
     <div class:list={['site-nav', { 'on-dark': navOnDark }]} id="site-nav">
