@@ -1,7 +1,10 @@
 ---
 /**
- * Every page is a Clarity page. The template's files are linked unmodified
- * from public/clarity/ exactly as clarity.html links them; src/styles/global.css
+ * Every page is a Clarity page. The template's files are linked from
+ * public/clarity/ as clarity.html links them, unmodified except that the two
+ * Google Fonts @import lines at the top of its two stylesheets are a <link>
+ * below (Dec. 2026: one parallel request instead of a chain that held up the
+ * first frame of every page); src/styles/global.css
  * adds only the site layer (nav, page layouts as on shikun.io, simulations,
  * rounded covers, and a true-black dark scheme that follows the system setting).
  */
@@ -116,9 +119,6 @@ if (breadcrumbs?.length) {
   });
 }
 const ld = { '@context': 'https://schema.org', '@graph': graph };
----
-
-<!doctype html>
 
 /**
  * Speculation rules (Chrome, Edge): a link to one of the site's pages that is
@@ -132,6 +132,9 @@ const ld = { '@context': 'https://schema.org', '@graph': graph };
 const speculation = {
   prerender: [{ where: { href_matches: ['/', '/research', '/research/:slug', '/about', '/cv'] }, eagerness: 'moderate' }],
 };
+---
+
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -186,20 +189,23 @@ const speculation = {
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     <link rel="preload" href="/clarity/assets/fonts/Charter/charter_regular.woff2" as="font" type="font/woff2" crossorigin />
 
-    <!-- The Clarity template, unmodified -->
+    <!-- Clarity's fonts (Fira Code, Poppins), the same families and weights its stylesheets imported -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" />
+    <!-- The Clarity template (its font imports moved to the link above) -->
     <link rel="stylesheet" type="text/css" media="all" href="/clarity/assets/stylesheets/main_free.css" />
     <link rel="stylesheet" type="text/css" media="all" href="/clarity/clarity/clarity.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.1/styles/foundation.min.css" integrity="sha512-6wXxZrYQz15y9/7Een4KL2jaVIgDue52ESMiNNa5nk2OGBp0e4JhsFiyNXdMI4Oe269AaoqkA3wGI9kL4gBRKQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="/clarity/assets/fontawesome-free-7.2.0-web/css/all.min.css" />
-    {toc && <script is:inline src="/clarity/assets/scripts/navbar.js"></script>}
+    <!-- Deferred: it waits for DOMContentLoaded itself, so it need not hold up the first frame. -->
+    {toc && <script is:inline defer src="/clarity/assets/scripts/navbar.js"></script>}
 
+    <script type="speculationrules" set:html={JSON.stringify(speculation)} />
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
     {jsonLd?.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
   </head>
 
   <body>
     <a class="skip-link" href="#first-content">Skip to content</a>
-    <script type="speculationrules" set:html={JSON.stringify(speculation)} />
 
     <!-- Navigation: menu, social icons, and a small plane that flies to the link you point at; a full-screen menu on phones -->
     <div class:list={['site-nav', { 'on-dark': navOnDark }]} id="site-nav">
