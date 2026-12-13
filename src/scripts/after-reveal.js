@@ -14,6 +14,10 @@
  *   the work at once, before anyone sees it, so it is done when the page opens.
  * - Where the browser announces the reveal (pagereveal) and a view transition
  *   runs, the work waits for the transition to finish, then one more frame.
+ *   On a long page the parser can still be running when the page is first
+ *   drawn, so pagereveal may already have fired before this module runs; the
+ *   first animation frame catches that case (a frame is only drawn after the
+ *   reveal) and waits on the transition's animations instead.
  * - Otherwise it waits for the first frame. A one-second ceiling means nothing
  *   waits for long if an event never comes.
  */
@@ -35,15 +39,19 @@ function whenRevealed() {
     if (document.prerendering) { setTimeout(resolve, 0); return; }
     setTimeout(go, 1000);
     if (!('onpagereveal' in window)) { go(); return; }
-    // The page may already be on screen (a script that ran late): look for a transition in flight.
-    if (performance.getEntriesByType?.('paint').length) {
-      const anims = vtAnims();
-      if (anims.length) settle(anims); else go();
-      return;
-    }
+    let revealed = false;
     addEventListener('pagereveal', (e) => {
+      revealed = true;
       if (e.viewTransition) e.viewTransition.finished.then(go, go); else go();
     }, { once: true });
+    // pagereveal fires in the rendering step before animation frame callbacks.
+    // If it has not fired by the first frame, it fired before this module ran:
+    // the page is already on screen, so wait on any transition still in flight.
+    requestAnimationFrame(() => {
+      if (revealed) return;
+      const anims = vtAnims();
+      if (anims.length) settle(anims); else go();
+    });
   });
 }
 
