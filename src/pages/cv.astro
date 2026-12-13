@@ -31,11 +31,20 @@ const interests =
 
 type Course = [name: string, code?: string];
 
-/** Summer 2027, as registered. */
-const summer2027 = 'ENGL 3140, study abroad in Japan';
+/** Summer 2027: study abroad in Japan. */
+const summer2027 = 'Study abroad in Japan';
 
-/** Spring 2027, as registered (the owner, Dec. 2026). */
-const registered = ['Nonconvex Optimization (EE 5720X)', 'Numerical Analysis II (MATH 5620)', 'Advanced Stochastic Processes (MATH 6450)', 'High Performance ML (COMS 5270)'];
+/**
+ * Courses, graduate level first. Spring 2027 is as registered (the owner, Dec. 2026).
+ * The completed tables keep the courses most relevant to ML research (the owner asked
+ * for a shorter list, Dec. 2026); each table runs from 6000-level down.
+ */
+const registered: Course[] = [
+  ['Advanced Stochastic Processes', 'MATH 6450'],
+  ['Nonconvex Optimization', 'EE 5720X'],
+  ['High Performance ML', 'COMS 5270'],
+  ['Numerical Analysis II', 'MATH 5620'],
+];
 
 const completed: { group: string; courses: Course[] }[] = [
   {
@@ -44,20 +53,7 @@ const completed: { group: string; courses: Course[] }[] = [
       ['Foundations of Probability Theory, measure-theoretic', 'STAT 6541'],
       ['Theory of Probability and Statistics II', 'STAT 5430'],
       ['Stochastic Process Models', 'STAT 5540'],
-      ['Empirical Methods for the Computational Sciences', 'STAT 5830'],
-      ['Introduction to Multivariate Data Analysis', 'STAT 5750'],
-      ['Introduction to Categorical Data Analysis', 'STAT 5770'],
       ['Introduction to Statistical Computing', 'STAT 5860'],
-    ],
-  },
-  {
-    group: 'Mathematics',
-    courses: [
-      ['Numerical Methods for Differential Equations', 'MATH 5810'],
-      ['Analysis I', 'MATH 4140'],
-      ['Introduction to Mathematical Finance', 'MATH 4430X'],
-      ['Introduction to Partial Differential Equations', 'MATH 3850'],
-      ['Theory of Linear Algebra, honors', 'MATH 3170'],
     ],
   },
   {
@@ -66,11 +62,26 @@ const completed: { group: string; courses: Course[] }[] = [
       ['Advanced Topics in Machine Learning', 'COMS 6730'],
       ['Advanced Topics in Artificial Intelligence', 'COMS 6720'],
       ['Advanced Topics in High-Performance Computing', 'COMS 6250'],
-      ['Concepts and Applications of Machine Learning, honors', 'DS 3030'],
       ['Introduction to the Design and Analysis of Algorithms', 'COMS 3110'],
-      ['Software Development Practices', 'COMS 3090'],
     ],
   },
+  {
+    group: 'Mathematics',
+    courses: [
+      ['Numerical Methods for Differential Equations', 'MATH 5810'],
+      ['Analysis I', 'MATH 4140'],
+      ['Introduction to Partial Differential Equations', 'MATH 3850'],
+      ['Theory of Linear Algebra, honors', 'MATH 3170'],
+    ],
+  },
+];
+
+/** Iowa State's own description of its course levels (catalog, Information About Courses). */
+const levels = [
+  ['6000', 'graduate courses'],
+  ['5000', 'graduate courses open to qualified undergraduates'],
+  ['3000–4000', 'junior and senior courses'],
+  ['1000–2000', 'first- and second-year courses'],
 ];
 
 const manuscripts = [
@@ -214,7 +225,12 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
           <div class="entry-head"><b>Iowa State University, Honors Program</b><span class="when">Aug. 2024 – May 2028 (expected)</span></div>
           <p class="meta">B.S. Statistics · B.S. Mathematics · B.A. Computer Science · B.S. Data Science<br />Cumulative GPA 3.86 / 4.00</p>
         </div>
-        <p><b>Registered, Spring 2027:</b> {registered.join(' · ')}.</p>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Registered · Spring 2027</th><th>Course</th></tr></thead>
+            <tbody>{registered.map(([name, code]) => <tr><td>{name}</td><td>{code}</td></tr>)}</tbody>
+          </table>
+        </div>
         <p><b>Summer 2027:</b> {summer2027}.</p>
         {completed.map((g) => (
           <div class="table-wrapper">
@@ -224,6 +240,7 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
             </table>
           </div>
         ))}
+        <p class="levels">Course levels at Iowa State: {levels.map(([n, what], i) => <>{i > 0 && ' · '}<b>{n}</b> {what}</>)}.</p>
       </div>
 
       <div class="about-label" id="preprints"><p role="heading" aria-level="2">02&nbsp;/&nbsp;Preprints</p></div>
@@ -324,6 +341,7 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
   .about-body .table-wrapper { font-size: 18px; padding: 0.6em 0 1.2em; }
   .about-body table td:last-child, .about-body table th:last-child { white-space: nowrap; width: 1%; }
   .about-body .entry + .table-wrapper { padding-top: 1.2em; }
+  .about-body .levels { font-size: 15px; color: var(--ink-2, #666); margin-top: 0.2em; }
 
   /* Anchors land below the fixed phone menu bar. */
   .about-label { scroll-margin-top: 80px; }
