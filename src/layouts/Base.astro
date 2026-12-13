@@ -199,14 +199,6 @@ const speculation = {
     <!-- Deferred: it waits for DOMContentLoaded itself, so it need not hold up the first frame. -->
     {toc && <script is:inline defer src="/clarity/assets/scripts/navbar.js"></script>}
 
-    {/*
-      Project pages are long (Inside the Trap is close to 400 KB of HTML). The
-      browser draws the first frame while it is still reading the rest, so the
-      artwork morph from the index used to stall for about 0.1 s. Holding the
-      first frame until the end of the page has been read keeps the morph
-      smooth; the page change starts about 0.1 s later. #page-end is below.
-    */}
-    {toc && <link rel="expect" href="#page-end" blocking="render" />}
     <script type="speculationrules" set:html={JSON.stringify(speculation)} />
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
     {jsonLd?.map((block) => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
@@ -243,7 +235,6 @@ const speculation = {
     <main id="main">
       <slot />
     </main>
-    {toc && <div id="page-end" aria-hidden="true"></div>}
 
     {footer && (
       <footer class="statement">
