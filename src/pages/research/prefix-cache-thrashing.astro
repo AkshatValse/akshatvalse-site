@@ -1,15 +1,17 @@
 ---
 /**
  * Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent
- * Serving (Akshat Valse, Mahdi Samani, Ali Jannesari; arXiv preprint Dec. 2026).
+ * Serving (Akshat Valse, Mahdi Samani, Ali Jannesari; arXiv:2612.29390).
  *
- * Numbers, theorem statements, and table rows on this page follow the arXiv
- * preprint (arXiv:2612.29390v2). ARXIV_THRASHING_ID in src/data/site.ts drives
- * the arXiv abstract/PDF links, Google Scholar meta tags, and BibTeX eprint field.
+ * Numbers, theorem statements and table rows follow the preprint's second version (v2). The
+ * figures are drawn here at build time: the charts from the paper's own per-run data
+ * (src/data/thrashing.json, built by scripts/thrashing-data.mjs) and from its tables
+ * (src/data/thrashing-charts.ts), the diagrams by hand below. None is an image of a paper figure.
  */
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import Container from '../../components/clarity/Container.astro';
 import Icon from '../../components/clarity/Icon.astro';
+import NoteRow from '../../components/clarity/NoteRow.astro';
 import CodeBlock from '../../components/clarity/CodeBlock.astro';
 import Tex from '../../components/Tex.astro';
 import {
@@ -19,11 +21,14 @@ import {
   ARXIV_TRAP,
   REPO_THRASHING,
 } from '../../data/site';
+import {
+  chartMatched, chartOutcomes, chartCost, chartCuts, chartBorrowed, chartCertificate,
+  chartPolicies, chartCaps, chartFleet, type PolicyRow, type CertRow,
+} from '../../data/thrashing-charts';
 
 const TITLE = 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving';
-const A = '/research/prefix-cache-thrashing';
 
-/** Abstract of the arXiv preprint (v2, Dec. 2026), with its numbers written out. */
+/** The abstract of arXiv:2612.29390v2, with its numbers written out. */
 const ABSTRACT =
   'Multi-turn LLM agents resend growing contexts each turn, relying on GPU prefix caches to bypass ' +
   'redundant prefill compute. Above an engine\'s cache-disabled (all-miss) throughput, steady-state ' +
@@ -49,15 +54,7 @@ const ABSTRACT =
   '3); in our R-replica processor-sharing model, pooled per-replica n* gating rules out a permanent ' +
   'trap at every rate.';
 
-const BUTTONS = [
-  ...(ARXIV_THRASHING ? [{ label: 'Paper', href: ARXIV_THRASHING, icon: 'paper' as const }] : []),
-  ...(ARXIV_THRASHING_PDF ? [{ label: 'PDF', href: ARXIV_THRASHING_PDF, icon: 'pdf' as const }] : []),
-  { label: 'Earlier preprint', href: '/research/inside-the-trap', icon: 'arrow' as const },
-  { label: 'Code', href: REPO_THRASHING, icon: 'github' as const },
-];
-
-const BIBTEX = ARXIV_THRASHING_ID
-  ? `@misc{valse2026thrashing,
+const BIBTEX = `@misc{valse2026thrashing,
   title         = {Prefix-Cache Thrashing: Stability Limits and Admission Control in {LLM} Agent Serving},
   author        = {Valse, Akshat and Samani, Mahdi and Jannesari, Ali},
   year          = {2026},
@@ -65,93 +62,96 @@ const BIBTEX = ARXIV_THRASHING_ID
   archivePrefix = {arXiv},
   primaryClass  = {cs.LG},
   url           = {https://arxiv.org/abs/${ARXIV_THRASHING_ID}}
-}`
-  : `@misc{valse2026thrashing,
-  title         = {Prefix-Cache Thrashing: Stability Limits and Admission Control in {LLM} Agent Serving},
-  author        = {Valse, Akshat and Samani, Mahdi and Jannesari, Ali},
-  year          = {2026},
-  note          = {arXiv preprint, December 2026 (submission pending ID assignment)}
 }`;
+
+/** From the repository README. */
+const CLONE = `git clone https://github.com/AkshatValse/prefix-cache-thrashing.git
+cd prefix-cache-thrashing
+python3 -m venv .venv
+source .venv/bin/activate   # Windows PowerShell: .venv\\Scripts\\Activate.ps1
+pip install -r requirements.txt
+pytest`;
+const FIGS = `cd reproduce/figures
+python3 make_fig_boundary.py
+python3 make_fig_trajectories.py
+python3 make_fig_outcomes.py`;
+const LOAD = `PYTHONPATH=src python3 -m agentload.cli \\
+  --config configs/agentload_p2_open.yaml \\
+  --base-url http://127.0.0.1:30000/v1 \\
+  --out-dir logs/demo_run`;
 
 const ISU = { '@type': 'CollegeOrUniversity', name: 'Iowa State University' };
 
-/** Table 1 summary rows (verbatim facts from page 3 of the preprint). */
-const SUMMARY_ROWS = [
-  {
-    result: 'Traffic surges above all-miss capacity trigger persistent KV-cache thrashing and >=20x latency inflation',
-    evidence: 'Collapsed in 30 of 30 five-setup runs (30 of 30 baselines healthy), 8 of 8 on A40, and 10/30 min surges (8 of 8 each); >=20.8-35.4x median latency and 9.5-25.9x uncached prefill.',
-    scope: 'Observed to run end (8,700 s to 12 h); on Llama-3.1-8B at 1.35 lambda_ref, queue growth accompanied hit loss in 1 of 3 runs.',
-  },
-  {
-    result: 'Under FCFS and LRU eviction, prefix hits cannot shift stability threshold above all-miss capacity',
-    evidence: 'Theorem 1 proves the stability boundary equals mu_* * lambda_miss regardless of hit cost: below it follow-ups hit; above it hits cease and queues grow linearly.',
-    scope: 'Asymptotic (no onset-time bound); preemption bound holds for first admissions in keep mode without modeling decode memory growth.',
-  },
-  {
-    result: 'Post-surge recovery occurs below all-miss capacity; in the model the first follow-up hit arrives after about V_psi(0) / (1 - rho)',
-    evidence: 'Hits restored in all synthetic SGLang cuts <=0.80 lambda_ref, 4 of 4 on vLLM, 1 of 5 on replay; fine boundary [0.9709, 1.0371] lambda_ref (point 1.0055) vs. 1.019 from deep-queue speed.',
-    scope: 'Localized at 300k tokens (native and A40 200k unresolved); the first-hit bound is asymptotic (vacuous at calibrated depths), assumes a turn-blind server and conditional geometric cut turns, and bounds neither drain time nor hit persistence.',
-  },
-  {
-    result: 'Session concurrency bounds prevent thrashing, and mid-overload pausing caps recover collapsed engines',
-    evidence: 'High-hit regime kept in 30 of 30 burst runs (6 of 8 alternative controls also prevented collapse); mid-overload recovery in 9 of 9 and 10 of 10 A100 runs, 7 of 7 valid of 8 and 8 of 8 on A40, and 4 of 4 on TP4 32B.',
-    scope: 'Lossless capping trades rejections for gate queuing; shedding and parking achieve higher on-time goodput at 1.65 lambda_ref.',
-  },
-  {
-    result: 'Pool-sized non-pausing caps n*, shedding, and pausing rescue rule out a permanent trap in the model',
-    evidence: 'Theorem 2, Proposition 3, and Table 4 certify n* across 150k-955,757 token pools; tested post-surge at 1.15 lambda_ref, n* = 7 kept hits in 4 of 4 A100 and bounded queues in 2 of 4 A100 and 8 of 8 A40 runs.',
-    scope: 'Zero-collapse and auto-release proofs assume processor sharing; caps require tool-time sizing since cap n serves at most n / (D + W_h).',
-  },
-  {
-    result: 'Load-aware escape routing cascades collapse across replicas; per-replica and R-replica n* gates contain it',
-    evidence: '4-replica escape cascaded a 400-session surge across 4 of 4 A100s (3 of 3, 13.7x latency, 7.8x prefill) vs. per-replica cap 32 keeping hits cluster-wide (3 of 3); R-replica Theorems H.5-H.6.',
-    scope: 'Four homogeneous A100 replicas without shared prefixes; the theory covers load-oblivious routing only, so the escape cascade and mixed-traffic cap 32 are empirical results outside it.',
-  },
+/** TeX snippets used inline. */
+const T = {
+  lref: String.raw`\lambda_{\mathrm{ref}}`,
+  lmiss: String.raw`\lambda_{\mathrm{miss}}`,
+  lc: String.raw`\lambda_c`,
+  mu: String.raw`\mu_*`,
+  nstar: String.raw`n^*`,
+};
+
+/** Paper Table 3: admission and KV-cache controllers at 1.65 lambda_ref (4 seeds, default A100). */
+const POLICIES: PolicyRow[] = [
+  { policy: 'No burst (reference)', rejected: 0, waited: 0, wait: 0, onTime: 575.0, p95: '1.88 s', hit: true, mech: 'the same traffic without the burst' },
+  { policy: 'Shed at n', rejected: 24.6, waited: 0, wait: 0, onTime: 584.5, p95: '1.93 s', hit: true, mech: 'turns arrivals away while 20 sessions are active' },
+  { policy: 'Shed on latency', rejected: 26.2, waited: 0, wait: 0, onTime: 508.5, p95: '8.88 s', hit: true, mech: 'turns arrivals away above twice the unbursted p95 latency' },
+  { policy: 'Parking', rejected: 0, waited: 44.3, wait: 11, onTime: 485.2, p95: '646 s', hit: true, mech: 'pauses sessions between turns under token load' },
+  { policy: 'Headroom admission', rejected: 0, waited: 67.5, wait: 75, onTime: 409.8, p95: '690 s', hit: true, mech: 'gates on hit rate and pool margins' },
+  { policy: 'Session cap', rejected: 0, waited: 58.4, wait: 117, onTime: 379.8, p95: '803 s', hit: true, mech: 'queues arrivals while 20 sessions are active' },
+  { policy: 'AIMD window, scaled', rejected: 0, waited: 63.4, wait: 153, onTime: 336.0, p95: '790 s', hit: true, mech: 'AIMD window with marks scaled to the workload' },
+  { policy: 'AIMD window', rejected: 0, waited: 64.2, wait: 168, onTime: 329.5, p95: '803 s', hit: true, mech: 'pauses above an AIMD concurrency window' },
+  { policy: 'TTL pin, session cache', rejected: 0, waited: 0, wait: 0, onTime: 65.8, p95: '181 s', hit: false, mech: 'soft pin for the 0.95 quantile of tool time' },
+  { policy: 'No control', rejected: 0, waited: 0, wait: 0, onTime: 65.0, p95: '184 s', hit: false, mech: 'the unmodified FCFS engine' },
+  { policy: 'TTL pin, lock', rejected: 0, waited: 0, wait: 0, onTime: 65.0, p95: '184 s', hit: false, mech: 'hard eviction lock for the same quantile' },
 ];
 
-/** Table 3: Admission and KV-cache controller benchmark at 1.65 lambda_ref (4 seeds, default A100). */
-const POLICY_ROWS = [
-  { policy: 'No burst (reference)', rejected: '0.0%', waited: '0.0% (0 s)', onTime: '575.0', p95: '1.88 s', hit: 'yes', mech: 'matched baseline without the burst' },
-  { policy: 'Shed at n', rejected: '24.6%', waited: '0.0% (0 s)', onTime: '584.5', p95: '1.93 s', hit: 'yes', mech: 'rejects arrivals at n = 20 active' },
-  { policy: 'Shed on latency', rejected: '26.2%', waited: '0.0% (0 s)', onTime: '508.5', p95: '8.88 s', hit: 'yes', mech: 'rejects above 2x unbursted p95 latency' },
-  { policy: 'Parking', rejected: '0.0%', waited: '44.3% (11 s)', onTime: '485.2', p95: '646 s', hit: 'yes', mech: 'pauses sessions under token load' },
-  { policy: 'Headroom admission', rejected: '0.0%', waited: '67.5% (75 s)', onTime: '409.8', p95: '690 s', hit: 'yes', mech: 'gates on hit-rate and pool margins' },
-  { policy: 'Session cap', rejected: '0.0%', waited: '58.4% (117 s)', onTime: '379.8', p95: '803 s', hit: 'yes', mech: 'lossless queue at n = 20 active' },
-  { policy: 'AIMD window, scaled', rejected: '0.0%', waited: '63.4% (153 s)', onTime: '336.0', p95: '790 s', hit: 'yes', mech: 'AIMD window with workload-scaled marks' },
-  { policy: 'AIMD window', rejected: '0.0%', waited: '64.2% (168 s)', onTime: '329.5', p95: '803 s', hit: 'yes', mech: 'pauses above CONCUR window' },
-  { policy: 'TTL pin, session cache', rejected: '0.0%', waited: '0.0% (0 s)', onTime: '65.8', p95: '181 s', hit: 'no', mech: 'soft TTL pin at 0.95 tool-time quantile' },
-  { policy: 'No control', rejected: '0.0%', waited: '0.0% (0 s)', onTime: '65.0', p95: '184 s', hit: 'no', mech: 'unmodified FCFS serving engine' },
-  { policy: 'TTL pin, lock', rejected: '0.0%', waited: '0.0% (0 s)', onTime: '65.0', p95: '184 s', hit: 'no', mech: 'hard eviction lock over same quantile' },
+/** Paper Table 4: certified session caps from Theorem 2 in the calibrated default model. */
+const CERTS: CertRow[] = [
+  { pool: '150,000', tokens: 150000, psCap: 4, psRate: 0.672, psHits: 0.927, urCap: 4, urRate: 0.609 },
+  { pool: '300,000', tokens: 300000, psCap: 7, psRate: 1.239, psHits: 0.995, urCap: 7, urRate: 1.067 },
+  { pool: '600,000', tokens: 600000, psCap: 14, psRate: 2.151, psHits: 0.986, urCap: 12, urRate: 1.834 },
+  { pool: '955,757', tokens: 955757, psCap: 21, psRate: 2.804, psHits: 0.996, urCap: 18, urRate: 2.419 },
 ];
 
-/** Table 4: Certified session caps and stability thresholds from Theorem 2. */
-const CERT_ROWS = [
-  { pool: '150,000', psCap: '4', psRate: '0.672', psHits: '0.927', urCap: '4', urRate: '0.609' },
-  { pool: '300,000', psCap: '7', psRate: '1.239', psHits: '0.995', urCap: '7', urRate: '1.067' },
-  { pool: '600,000', psCap: '14', psRate: '2.151', psHits: '0.986', urCap: '12', urRate: '1.834' },
-  { pool: '955,757', psCap: '21', psRate: '2.804', psHits: '0.996', urCap: '18', urRate: '2.419' },
+/**
+ * The cap calculator (Figure 10). A cap of n serves at most n / (D + W_h) sessions per unit time,
+ * where D is a session's mean total tool time and W_h its mean all-hit work. Constants of the
+ * calibrated default model: lambda_ref = 0.0715 sessions/s, 14.76 turns per session (so 13.76
+ * tool calls), and an all-hit server that carries 3.27 lambda_ref.
+ */
+const CALC = { lref: 0.0715, calls: 13.76, wh: 1 / 0.0715 / 3.27, caps: CERTS.map((c) => ({ pool: c.pool, n: c.psCap })) };
+
+/** Routing arms of the four-replica test (Figure 11): state of e0 and of its three peers. */
+const ROUTES = [
+  { id: 's', name: 'Sticky routing', e0: 'bad', peers: 'good', arrows: false, line: 'The surge stays on e0, which loses its hits (3 of 3 runs). Its peers are untouched.' },
+  { id: 'e', name: 'Escape routing', e0: 'bad', peers: 'bad', arrows: true, line: 'Every session that moves arrives with nothing cached. All four replicas lose their hits (3 of 3 runs).' },
+  { id: 'c', name: 'Escape routing, cap of 32 per replica', e0: 'good', peers: 'good', arrows: true, line: 'The surge waits at the gates. All four replicas keep their hits (3 of 3 runs).' },
 ];
 ---
 
 <ProjectLayout
   slug="prefix-cache-thrashing"
-  description="Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving. Proving the FCFS/LRU stability threshold equals all-miss capacity, measuring 7B-32B and 4-replica escape cascades, and certifying pool-sized session admission control."
-  authors="Akshat Valse, Mahdi Samani and Ali Jannesari"
-  affiliation='Department of Computer Science, <a href="https://www.iastate.edu/">Iowa State University</a> (<a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a>)'
-  abstract={ABSTRACT}
-  buttons={BUTTONS}
-  info="arXiv preprint · December 2026"
-  citation={ARXIV_THRASHING_ID
-    ? {
-        title: TITLE,
-        authors: ['Valse, Akshat', 'Samani, Mahdi', 'Jannesari, Ali'],
-        date: '2026/12',
-        arxivId: ARXIV_THRASHING_ID,
-        pdfUrl: ARXIV_THRASHING_PDF,
-        abstractUrl: ARXIV_THRASHING,
-        publisher: 'arXiv',
-      }
-    : undefined}
+  description="Why a burst of agent traffic leaves a prefix-cached LLM serving engine thrashing with no cache hits, a proof that the stability limit is the all-miss capacity however cheap a hit is, and session caps that prevent and reverse the collapse on one GPU and across replicas."
+  authors="by Akshat Valse, Mahdi Samani & Ali Jannesari"
+  affiliation='<a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a>, Department of Computer Science, Iowa State University'
+  abstract="Prefix caching lets an LLM serving engine carry agent traffic well above what it could serve without a cache. We show that this extra capacity is borrowed: a one-minute surge left SGLang and vLLM with no cache hits to the end of every run, on one GPU and across replicas. We prove that under FCFS scheduling the stability limit is the all-miss capacity however cheap a hit is, and that limiting concurrent sessions prevents the collapse and reverses it without turning a session away."
+  buttons={[
+    { label: 'Paper', href: ARXIV_THRASHING, icon: 'paper' },
+    { label: 'PDF', href: ARXIV_THRASHING_PDF, icon: 'pdf' },
+    { label: 'Code', href: REPO_THRASHING, icon: 'github' },
+    { label: 'BibTeX', href: '#cite', icon: 'quote' },
+  ]}
+  info="arXiv 2026 / cs.LG"
+  citation={{
+    title: TITLE,
+    authors: ['Valse, Akshat', 'Samani, Mahdi', 'Jannesari, Ali'],
+    date: '2026/12/17',
+    arxivId: ARXIV_THRASHING_ID,
+    pdfUrl: ARXIV_THRASHING_PDF,
+    abstractUrl: ARXIV_THRASHING,
+    publisher: 'arXiv',
+  }}
   jsonLd={[
     {
       '@context': 'https://schema.org',
@@ -159,359 +159,916 @@ const CERT_ROWS = [
       headline: TITLE,
       name: TITLE,
       author: [
-        { '@type': 'Person', name: 'Akshat Valse', affiliation: ISU },
+        { '@type': 'Person', name: 'Akshat Valse', url: new URL('/', Astro.site).href, affiliation: ISU },
         { '@type': 'Person', name: 'Mahdi Samani', affiliation: ISU },
         { '@type': 'Person', name: 'Ali Jannesari', affiliation: ISU },
       ],
-      datePublished: '2026-12',
-      ...(ARXIV_THRASHING ? { sameAs: ARXIV_THRASHING, url: ARXIV_THRASHING } : {}),
-      isBasedOn: ARXIV_TRAP,
+      datePublished: '2026-12-17',
       abstract: ABSTRACT,
+      keywords: ['LLM serving', 'prefix caching', 'KV cache', 'LLM agents', 'thrashing', 'admission control', 'queueing', 'stability'],
+      url: new URL('/research/prefix-cache-thrashing', Astro.site).href,
+      sameAs: ARXIV_THRASHING,
+      isBasedOn: ARXIV_TRAP,
+      isAccessibleForFree: true,
     },
   ]}
 >
-  <!-- ========================================================= Overview -->
+
+  <!-- Introduction -->
   <Container first>
-    <h1>Overview</h1>
+    <h2 class="section-heading" id="introduction">Introduction</h2>
     <p class="text">
-      Tool-using LLM agents run multi-turn sessions where every follow-up turn resends the entire
-      growing conversation history along with the latest tool output. Serving engines such as SGLang
-      and vLLM keep active sessions fast by caching prefix KV blocks on the GPU, skipping most
-      prefill recomputation. Yet the memory pool is finite: when active concurrency outstrips the
-      KV pool, a session's cached blocks are evicted while it waits on an external tool, turning its
-      next follow-up into a full-prompt cache miss.
+      An LLM agent that calls tools talks to its serving engine in sessions of many turns. Every turn
+      after the first, a <em>follow-up</em>, re-sends the whole conversation so far plus the output of
+      the tool that just ran. Engines such as SGLang and vLLM keep the previous turn's KV tensors in a
+      fixed pool of GPU memory, the prefix cache, and evict older entries as it fills. A follow-up whose
+      prefix is still cached is a <em>hit</em>: the engine prefills only the new tokens. One whose prefix
+      has been evicted is a <em>miss</em>: the engine prefills the whole prompt again.
     </p>
     <p class="text">
-      This paper extends our earlier renewal-law preprint
-      (<a href="/research/inside-the-trap"><em>Inside the Trap</em></a>, arXiv:2611.08902) into a
-      complete stability theory and multi-GPU admission-control study across 7B, 8B, and 4-GPU TP4
-      32B engines, 4-replica A100 clusters, and 11 admission/KV-cache controllers. Our central result
-      is an exact stability limit: under greedy FCFS scheduling and LRU eviction, prefix hits cannot
-      raise the stability threshold above an engine's cache-disabled (<em>all-miss</em>) capacity.
-      Bounding session concurrency breaks the eviction feedback loop: in our tests it prevented
-      thrashing on single GPUs and on a four-replica cluster.
+      Hits are so much cheaper than misses that an engine with a warm cache carries far more traffic
+      than the same engine with caching turned off. We call the cache-disabled throughput the
+      <em>all-miss rate</em> <Tex src={T.lref} />. Operators routinely run above it, and nothing looks
+      wrong: sessions hit, queues are short. This paper is about what that extra capacity rests on.
+      Above <Tex src={T.lref} /> the engine keeps up only while the sessions in service fit in the pool,
+      and a short surge is enough to end that for good.
     </p>
   </Container>
 
   <Container width="large" tone="gray">
-    <figure class="paper-fig">
-      <img
-        src={`${A}/fig1-matched-trajectories.svg`}
-        alt="Matched trajectories at 1.65 times the all-miss rate on SGLang A100: an uncapped 200-session burst drives follow-up cache hit ratio to zero and causes linear queue growth to run end, while both the unbursted baseline and the session-capped run keep hit ratios near 1 and short queues."
-        loading="lazy"
-        decoding="async"
-      />
-    </figure>
+    <Fragment set:html={chartMatched()} />
     <p class="caption">
-      <b>Figure 1.</b> Matched trajectories at <Tex src={String.raw`1.65\,\lambda_{\mathrm{ref}}`} />
-      on the default configuration (Qwen2.5-7B, SGLang, A100 80 GB, 300k-token KV pool; 60 s rolling
-      follow-up hit ratio). An uncapped one-minute surge of 200 sessions collapses cache hits to zero
-      and drives unbounded queue growth to run end, whereas both the matched baseline and the
-      session-capped run sustain high hit rates and bounded queues.
-    </p>
-  </Container>
-
-  <Container width="large">
-    <h2>Summary of Main Results</h2>
-    <div class="table-wrapper">
-      <table class="summary-table">
-        <thead>
-          <tr>
-            <th>Result</th>
-            <th>Key evidence / theorem</th>
-            <th>Principal scope and boundary regimes</th>
-          </tr>
-        </thead>
-        <tbody>
-          {SUMMARY_ROWS.map((row) => (
-            <tr>
-              <td><b>{row.result}</b></td>
-              <td>{row.evidence}</td>
-              <td>{row.scope}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="caption">
-      <b>Table 1.</b> Summary of the main empirical and theoretical findings in the preprint. Counts
-      report replications out of total runs; arrival rates are expressed as multiples of the
-      cache-disabled all-miss throughput <Tex src={String.raw`\lambda_{\mathrm{ref}}`} />.
-    </p>
-  </Container>
-
-  <!-- ========================================================= Empirical -->
-  <Container>
-    <h1>Collapse, Latency Inflation, and Recovery Boundary</h1>
-    <p class="text">
-      Above <Tex src={String.raw`\lambda_{\mathrm{ref}}`} />, transient surges pushed SGLang and vLLM
-      out of the high-hit regime into persistent KV-cache thrashing across every tested platform:
-      30 of 30 five-setup single-GPU runs (with 30 of 30 matched baselines staying healthy), 10 of 10
-      fresh seeds, 8 of 8 on a 48 GB A40, SWE-bench replays, shared-prefix sessions, and all 8 surge
-      runs on four-GPU TP4 Qwen2.5-32B (5 meeting the strict queue-slope criterion). Slowing the same
-      200-session surge across 10 or 30 minutes still collapsed 8 of 8 A100 and 8 of 8 A40 runs.
-    </p>
-    <p class="text">
-      Across 12 setup-rate pairs (123 runs), post-surge thrashing multiplied median session latency
-      by at least <b>20.8-35.4x</b> over capped or unbursted runs (and left 18-72% of sessions
-      unfinished where the median was not reached, vs. 0% in unbursted and capped runs) while burning
-      <b>9.5-25.9x</b> more uncached prefill tokens per request. Server-side Prometheus scrapes show
-      that thrashing inflates time-to-first-token (TTFT) by over two orders of magnitude via queue
-      wait and slows time-per-output-token (TPOT) by 10-13x on multi-GPU setups.
-    </p>
-  </Container>
-
-  <Container width="large" tone="gray">
-    <figure class="paper-fig">
-      <img
-        src={`${A}/fig2-recovery-boundary.svg`}
-        alt="Post-burst rate-cut outcomes plotted against post-cut arrival rate: runs recover below the all-miss boundary and remain trapped above it, localizing the received-load recovery threshold to 1.0055 lambda_ref."
-        loading="lazy"
-        decoding="async"
-      />
-    </figure>
-    <p class="caption">
-      <b>Figure 2.</b> Post-surge rate cuts on default SGLang (300k KV pool). Fine cuts localize the
-      received-load recovery boundary to <Tex src={String.raw`1.0055\,\lambda_{\mathrm{ref}}`} />
-      (95% interval <Tex src={String.raw`[0.9709,\,1.0371]`} />), matching the model prediction
-      <Tex src={String.raw`\hat\mu_*\lambda_{\mathrm{ref}} = 1.019\,\lambda_{\mathrm{ref}}`} />
-      from measured deep-queue speed.
-    </p>
-  </Container>
-
-  <!-- ========================================================= Theory -->
-  <Container>
-    <h1>Queueing Theory: The All-Miss Stability Limit</h1>
-    <p class="text">
-      To isolate the mechanism, we analyze an FCFS/LRU session-queueing model in which sessions
-      arrive as a Poisson process of rate <Tex src={String.raw`\lambda`} />, run up to
-      <Tex src={String.raw`K`} /> turns separated by external tool dwell times, and occupy a
-      finite KV pool of <Tex src={String.raw`M`} /> tokens. A follow-up turn hits if and only if its
-      session's last entry has not been evicted by LRU before admission. Let
-      <Tex src={String.raw`G_k = \Pr(T \ge k)`} /> and let <Tex src={String.raw`c_k^m`} /> be the
-      miss work on turn <Tex src={String.raw`k`} />.
-    </p>
-    <Tex block src={String.raw`\lambda_c \;=\; \mu_* \lambda_{\mathrm{miss}}, \qquad \lambda_{\mathrm{miss}} \;=\; \Big(\sum_{k \ge 1} G_k c_k^m\Big)^{-1}.`} />
-    <p class="text">
-      <b>Theorem 1 (All-miss stability boundary).</b> Under greedy FCFS admission and LRU eviction
-      with total busy speed <Tex src={String.raw`\mu_*`} />, the stability boundary equals
-      <Tex src={String.raw`\lambda_c`} /> regardless of how cheap cache hits are: for
-      <Tex src={String.raw`\lambda < \lambda_c`} /> follow-ups hit, whereas for
-      <Tex src={String.raw`\lambda > \lambda_c`} /> follow-up hits eventually cease and queues grow
-      linearly. The theorem is asymptotic and gives no onset time. When arrivals are cut to a load
-      <Tex src={String.raw`\rho < 1`} /> of all-miss capacity, the expected time to the first
-      follow-up hit satisfies
-      <Tex src={String.raw`\mathbb{E}[\tau_{\mathrm{hit}}] = \frac{V_\psi(0)}{1 - \rho}(1 + o(1))`} />
-      for deep backlogs. This is a first-hit time in the model, not a bound on drain time or on how
-      long hits then persist.
-    </p>
-  </Container>
-
-  <!-- ========================================================= Admission Control -->
-  <Container>
-    <h1>Admission Control and Certified Session Caps</h1>
-    <p class="text">
-      Because thrashing is caused by too many concurrent sessions competing for the KV pool,
-      admission control resolves it directly. Bounding active concurrency prevented thrashing in
-      <b>30 of 30</b> burst runs, and engaging a mid-overload between-turn pausing cap rescued
-      established traps at the same load in <b>9 of 9</b> and <b>10 of 10</b> A100 runs,
-      <b>7 of 7</b> valid of 8 and <b>8 of 8</b> A40 runs, and <b>4 of 4</b> four-GPU TP4 32B runs.
-      Across 11 evaluated policies at <Tex src={String.raw`1.65\,\lambda_{\mathrm{ref}}`} />
-      (Table 3 and Figure 4), TTL cache pinning failed to prevent collapse, while session capping,
-      parking, headroom admission, AIMD windows, and shedding all preserved high hit rates, with
-      shedding and parking delivering the highest on-time goodput.
-    </p>
-  </Container>
-
-  <Container width="large" tone="gray">
-    <figure class="paper-fig">
-      <img
-        src={`${A}/fig4-policies.svg`}
-        alt="Comparison of admission and KV-cache policies under a 200-session surge at 1.65 lambda_ref: shedding and parking deliver the highest on-time goodput while lossless session capping, headroom, and AIMD prevent collapse with zero rejections; TTL pinning and no control collapse."
-        loading="lazy"
-        decoding="async"
-      />
-    </figure>
-    <p class="caption">
-      <b>Figure 3.</b> Admission and KV-cache controller benchmark at
-      <Tex src={String.raw`1.65\,\lambda_{\mathrm{ref}}`} /> under a 200-session surge (4 seeds,
-      default A100). Controllers that bound active concurrency preserve cache hits; TTL pinning
-      behaves identically to unmodified FCFS.
-    </p>
-  </Container>
-
-  <Container width="large">
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Policy</th>
-            <th>Rejected</th>
-            <th>Waited (med.)</th>
-            <th>On time</th>
-            <th>p95 first reply</th>
-            <th>High-hit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {POLICY_ROWS.map((r) => (
-            <tr>
-              <td><b>{r.policy}</b></td>
-              <td>{r.rejected}</td>
-              <td>{r.waited}</td>
-              <td>{r.onTime}</td>
-              <td>{r.p95}</td>
-              <td>{r.hit}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="caption">
-      <b>Table 2 (Paper Table 3).</b> Policy benchmark at
-      <Tex src={String.raw`1.65\,\lambda_{\mathrm{ref}}`} /> (4 seeds, default A100, arrivals in
-      1,200-6,000 s, deadline 140 s; p95 first-reply includes gate wait; "yes" = 4 of 4 high-hit,
-      "no" = 4 of 4 collapsed).
+      <b>Figure 1.</b> The same traffic three ways, at 1.65 <Tex src={T.lref} /> on the default platform
+      (Qwen2.5-7B on SGLang, one A100 80 GB, 300,000-token KV pool), three seeds per arm; thin lines are
+      runs and thick lines their median. Without a burst the engine serves this load for the whole run
+      with nearly every follow-up hitting. Add 200 sessions over one minute and the hits are gone
+      within minutes and never return, while sessions pile up. Put the same burst behind a session cap
+      of 20 and the hits hold: the surge waits at the gate and drains. Drawn from the per-run series
+      behind the paper's Figure 1.
     </p>
   </Container>
 
   <Container>
-    <h2>Certified Pool-Sized Caps and Mid-Overload Recovery</h2>
     <p class="text">
-      <b>Theorem 2 (Pool-sized lossless session cap).</b> In the calibrated processor-sharing model,
-      a non-pausing session cap <Tex src={String.raw`n^*`} /> sized so active contexts fit inside
-      the KV pool rules out a permanent trap at <em>every</em> arrival rate and keeps the gate queue
-      stable below a closed-form certified rate <Tex src={String.raw`\lambda_B(n^*)`} /> (with an
-      analogous universal bound across all unit-rate work-conserving servers). <b>Proposition 3</b>
-      proves that engaging a between-turn pausing cap from any surged state brings concurrency down
-      to <Tex src={String.raw`\le n^*`} /> in finite mean time and, at arrival rates below
-      <Tex src={String.raw`\lambda_B(n)`} />, auto-releases in finite mean time. The constants in
-      that bound are far above engine time scales, so it supports the measured recoveries only
-      qualitatively.
-    </p>
-    <div class="table-wrapper">
-      <table>
-        <thead class="center">
-          <tr>
-            <th>KV Pool (tokens)</th>
-            <th>PS cap <Tex src={String.raw`n^*`} /></th>
-            <th>PS rate (<Tex src={String.raw`\lambda_{\mathrm{ref}}`} />)</th>
-            <th>Hit floor</th>
-            <th>Unit-rate cap</th>
-            <th>Unit-rate (<Tex src={String.raw`\lambda_{\mathrm{ref}}`} />)</th>
-          </tr>
-        </thead>
-        <tbody class="center">
-          {CERT_ROWS.map((r) => (
-            <tr>
-              <td>{r.pool}</td>
-              <td>{r.psCap}</td>
-              <td>{r.psRate}</td>
-              <td>{r.psHits}</td>
-              <td>{r.urCap}</td>
-              <td>{r.urRate}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <p class="caption">
-      <b>Table 3 (Paper Table 4).</b> Certified session caps and stability thresholds from Theorem 2
-      in the calibrated default model (processor-sharing optimal cap <Tex src={String.raw`n^*`} />,
-      stability rate <Tex src={String.raw`\lambda_B(n^*)`} />, and asymptotic follow-up hit floor,
-      alongside universal unit-rate server certificates). Tested post-surge at 300k tokens and
-      <Tex src={String.raw`1.15\,\lambda_{\mathrm{ref}}`} />, <Tex src={String.raw`n^* = 7`} />
-      kept hits in 4 of 4 A100 runs and bounded queues in 2 of 4 A100 and 8 of 8 A40 runs.
-    </p>
-  </Container>
-
-  <!-- ========================================================= Multi-Replica -->
-  <Container>
-    <h1>Multi-Replica Escape Cascades and 32B Recovery</h1>
-    <p class="text">
-      In multi-replica serving, migrating a follow-up turn to a different GPU always misses the
-      prefix cache. Across four A100 replicas under mixed traffic without shared prefixes, sticky
-      routing confined a 400-session surge to replica <code>e0</code> (3 of 3 lost hits), whereas
-      load-aware escape routing absorbed a 200-session surge but cascaded thrashing across
-      <b>all 4 of 4 replicas</b> at 400 sessions (3 of 3), inflating median session latency from
-      15.7 s to 255.8 s, server TTFT <b>682x</b> (0.11 s to 72.17 s), and TPOT <b>13.2x</b>
-      (15.6 to 206.5 ms/tok).
-    </p>
-    <p class="text">
-      Pairing escape routing with per-replica session caps (cap 32) kept cache hits high across the
-      entire cluster (3 of 3) at <b>18.7 s</b> median latency, <b>0.34 s</b> TTFT,
-      <b>24.9 ms/tok</b> TPOT, 0% unfinished sessions, and 991 uncached tokens/req: <b>13.7x</b>
-      faster with <b>7.8x</b> less uncached prefill than uncapped escape. A single global cap of
-      128 fared far worse in its one run: its gate left 74% of the sessions arriving in the
-      measurement window unadmitted. On four-GPU TP4 Qwen2.5-32B at
-      <Tex src={String.raw`1.50\,\lambda_{\mathrm{ref}}`} />, mid-overload pausing cap 18 rescued
-      <b>4 of 4</b> runs, auto-releasing at 4,810-5,320 s and restoring 0.17 s TTFT and 24.9 ms/tok
-      TPOT while cutting uncached prefill 12.0x. In the <Tex src={String.raw`R`} />-replica
-      processor-sharing model, pooled per-replica <Tex src={String.raw`n^*`} /> gating rules out a
-      permanent trap at every rate and stabilizes below <Tex src={String.raw`R\,\lambda_B(n^*)`} />.
-      That theory covers load-oblivious routing; the escape cascade itself is an empirical result.
-    </p>
-  </Container>
-
-  <Container width="large" tone="gray">
-    <figure class="paper-fig">
-      <img
-        src={`${A}/fig3-multi-gpu.svg`}
-        alt="Two-panel multi-GPU follow-up hit trajectories: (a) on 4-replica A100, uncapped escape routing cascades a 400-session surge to zero hits across all four replicas while per-replica cap 32 keeps hits high cluster-wide; (b) on 4-GPU TP4 32B, engaging mid-overload pausing cap 18 rescues collapsed hit ratios and auto-releases cleanly."
-        loading="lazy"
-        decoding="async"
-      />
-    </figure>
-    <p class="caption">
-      <b>Figure 4 (Paper Figure 3).</b> Multi-GPU follow-up hit trajectories (100 s bins; median and
-      seed range). (a) 4-replica A100 cluster under a 400-session surge: uncapped escape routing
-      cascades collapse across all four replicas, while per-replica cap 32 maintains cluster-wide
-      hits. (b) 4-GPU TP4 Qwen2.5-32B: mid-overload pausing cap 18 recovers 4 of 4 collapsed runs
-      and auto-releases cleanly between 4,810 and 5,320 s.
-    </p>
-  </Container>
-
-  <!-- ========================================================= Scope -->
-  <Container>
-    <h1>Scope and Limitations</h1>
-    <p class="text">
-      As detailed in Section 7 of the paper, our model and benchmarks carry explicit scope bounds:
+      Apart from the one minute of the burst, the arrival rate is the same in all three arms, and it
+      is a rate the engine was serving comfortably. The burst does not overload the engine for a
+      minute; it moves it to a different regime that then sustains itself. We call that regime
+      <em>prefix-cache thrashing</em>, by analogy with virtual memory: the engine spends its time
+      recomputing context it held a moment ago. The paper asks three questions.
     </p>
     <ul>
-      <li><p class="text"><b>Model-engine gap:</b> real engines reuse partial prefixes, batch requests rather than processor-share, and run prefix-aware scheduling until queue fallback triggers.</p></li>
-      <li><p class="text"><b>Threshold localization:</b> the fine recovery boundary is localized at 300k tokens on A100; native-pool and A40 200k boundaries remain wider.</p></li>
-      <li><p class="text"><b>Queuing vs. goodput:</b> lossless capping rejects zero sessions, so under heavy overload (<Tex src={String.raw`1.65\,\lambda_{\mathrm{ref}}`} />) shedding or parking achieves higher on-time goodput.</p></li>
-      <li><p class="text"><b>Workload and tool-time sizing:</b> because a cap of <Tex src={String.raw`n`} /> serves at most <Tex src={String.raw`n / (D + W_h)`} /> sessions per unit time, static caps must be sized to tool dwell time <Tex src={String.raw`D`} /> and KV pool capacity <Tex src={String.raw`M`} />.</p></li>
-      <li><p class="text"><b>Simulation:</b> the diurnal-trace study in the appendix runs on a simulator, which missed 24 of 54 engine predictions made in advance; those results describe the model, not an engine.</p></li>
+      <li><p class="text">
+        <b>How robust is the collapse, and what does it cost?</b> It appeared in every uncapped surge
+        run on five single-GPU setups, on a smaller GPU, with replayed coding-agent sessions, with
+        shared prefixes, on a 32B model across four GPUs and across a four-replica cluster. Median
+        session latency rose by at least 20.8 to 35.4 times.
+      </p></li>
+      <li><p class="text">
+        <b>Where is the limit?</b> In a queueing model of an FCFS engine with an LRU cache we prove that
+        the stability threshold is the all-miss capacity, however cheap a hit is. On the engine, the
+        measured boundary for recovery after a surge sits at 1.0055 <Tex src={T.lref} />.
+      </p></li>
+      <li><p class="text">
+        <b>What prevents it, and what undoes it?</b> Limiting how many sessions are in service at once.
+        A session cap kept hits in 30 of 30 surge runs without turning a session away, and a cap engaged
+        in the middle of a collapse brought the hits back. We prove which caps are safe, at what rates,
+        on one server and on several.
+      </p></li>
     </ul>
+    <p class="text">
+      This work extends our earlier preprint,
+      <a href="/research/inside-the-trap"><em>Inside the Trap</em></a> (arXiv:2611.08902), which derived
+      the law of the collapsed state itself. Here the subject is the boundary between the two regimes
+      and the controls that keep an engine on the right side of it. The table collects the main results
+      with the scope of each.
+    </p>
+    <div class="table-wrapper">
+      <table class="summary-table">
+        <thead><tr><th>Result</th><th>Evidence</th><th>Scope</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>A surge above <Tex src={T.lref} /> triggers persistent thrashing</b></td>
+            <td>Collapsed in 30 of 30 runs on five setups while 30 of 30 baselines stayed healthy; 8 of 8 on an A40; 8 of 8 with the surge spread over 10 or 30 minutes.</td>
+            <td>Observed to the end of each run (8,700 s to 12 h). Queue growth accompanied the loss of hits in 23 of the 30 runs.</td>
+          </tr>
+          <tr>
+            <td><b>Hits cannot raise the stability threshold</b></td>
+            <td>Theorem 1: under FCFS admission and LRU eviction the threshold is <Tex src={String.raw`\lambda_c=\mu_*\lambda_{\mathrm{miss}}`} /> whatever a hit costs.</td>
+            <td>A statement about the model, and asymptotic: it gives no time to collapse.</td>
+          </tr>
+          <tr>
+            <td><b>Recovery needs a cut below the all-miss rate</b></td>
+            <td>Hits returned in every synthetic SGLang and vLLM run cut to 0.80 <Tex src={T.lref} /> or below and in none cut to 1.15; fine cuts give 1.0055 <Tex src={T.lref} /> (0.9709 to 1.0371).</td>
+            <td>Localized at the 300,000-token pool only. Replayed sessions recovered in 1 of 5 runs at 0.80 within 12 h.</td>
+          </tr>
+          <tr>
+            <td><b>A session cap prevents and reverses the collapse</b></td>
+            <td>Hits kept in 30 of 30 capped surge runs; a pausing cap engaged mid-collapse restored hits in 9 of 9 and 10 of 10 A100 runs, 7 of 7 valid and 8 of 8 A40 runs, and 4 of 4 runs on the 32B model.</td>
+            <td>A cap turns no one away but makes sessions wait; shedding and parking finished more sessions on time.</td>
+          </tr>
+          <tr>
+            <td><b>Pool-sized caps rule out a permanent trap in the model</b></td>
+            <td>Theorem 2 and Proposition 3, with certified caps for pools of 150,000 to 955,757 tokens.</td>
+            <td>Proved under processor sharing. On the engine, the certified cap of 7 kept hits in 4 of 4 runs but bounded the queue in only 2 of 4.</td>
+          </tr>
+          <tr>
+            <td><b>Load-aware routing spreads the collapse; per-replica caps contain it</b></td>
+            <td>Escape routing took a 400-session surge on one replica to all 4 replicas (3 of 3 runs); a cap of 32 per replica kept hits on all four (3 of 3) and was 13.7 times faster.</td>
+            <td>Four identical A100 replicas. The multi-replica theory covers load-oblivious routing only; the cascade is an empirical result.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption"><b>Table 1.</b> The paper's main results. Counts are runs.</p>
   </Container>
 
-  <!-- ========================================================= Citation -->
+  <!-- Mechanism -->
   <Container>
-    <h1>Citation</h1>
-    <CodeBlock lang="bibtex" code={BIBTEX} />
+    <h2 class="section-heading" id="mechanism">Why the Cache Collapses</h2>
     <p class="text">
-      {ARXIV_THRASHING && <><a href={ARXIV_THRASHING} class="button icon">arXiv <Icon name="paper" /></a>&nbsp;&nbsp;</>}
-      {ARXIV_THRASHING_PDF && <><a href={ARXIV_THRASHING_PDF} class="button icon">PDF <Icon name="pdf" /></a>&nbsp;&nbsp;</>}
-      <a href="/research/inside-the-trap" class="button icon">Inside the Trap (arXiv:2611.08902) <Icon name="arrow" /></a>
+      The cache belongs to sessions that are not using it. A session's cached prefix sits in the pool
+      while the session waits for its tool call to return, and that idle entry is exactly what the
+      engine evicts to make room for the next request it admits. As long as few sessions are in service
+      this is harmless: a tool call takes a few seconds, the pool turns over slowly, and the session is
+      back before its entry is touched.
     </p>
+    <p class="text">
+      A surge changes the order of events. With more sessions in service than the pool holds, entries
+      are evicted before their sessions return. Those follow-ups miss and prefill their whole prompts,
+      which takes the GPU many times longer than a hit. Every turn now takes longer, the queue grows,
+      each session waits longer between its turns, and its entry has even less chance of surviving. We
+      call this <em>working-set eviction amplification</em>. Once every follow-up misses, the engine is
+      doing all-miss work, and above <Tex src={T.lref} /> it cannot do all-miss work as fast as it
+      arrives.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <svg class="diagram th-dg" viewBox="0 0 880 396" role="img"
+      aria-label="The collapse as a feedback loop. A surge puts more sessions in service than the pool holds. Admitting waiting requests evicts the cached prefixes of idle sessions. Their follow-ups miss and prefill the whole prompt. Every turn takes longer, so the queue and the wait between a session's turns grow, which leaves even more sessions in the system. A session cap breaks the loop at its first step by holding new sessions at a gate.">
+      <defs>
+        <marker id="th-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah" /></marker>
+        <marker id="th-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-bad" /></marker>
+      </defs>
+      <rect class="box soft" x="20" y="34" width="200" height="60" rx="8" />
+      <text class="t-title" x="120" y="60" text-anchor="middle">Surge of new sessions</text>
+      <text class="t-sub muted-t" x="120" y="80" text-anchor="middle">200 within one minute</text>
+      <path class="line" d="M220,64 H296" marker-end="url(#th-a1)" />
+
+      <rect class="box" x="300" y="24" width="280" height="80" rx="8" />
+      <text class="t-title" x="440" y="52" text-anchor="middle">More sessions in service</text>
+      <text class="t-title" x="440" y="71" text-anchor="middle">than the pool holds</text>
+      <text class="t-sub muted-t" x="440" y="91" text-anchor="middle">their contexts no longer fit together</text>
+
+      <rect class="box" x="620" y="150" width="240" height="80" rx="8" />
+      <text class="t-title" x="740" y="178" text-anchor="middle">Idle sessions' prefixes</text>
+      <text class="t-title" x="740" y="197" text-anchor="middle">are evicted</text>
+      <text class="t-sub muted-t" x="740" y="217" text-anchor="middle">before those sessions return</text>
+
+      <rect class="box" x="300" y="280" width="280" height="80" rx="8" />
+      <text class="t-title" x="440" y="308" text-anchor="middle">Follow-ups miss</text>
+      <text class="t-sub muted-t" x="440" y="328" text-anchor="middle">the whole prompt is prefilled again,</text>
+      <text class="t-sub muted-t" x="440" y="346" text-anchor="middle">9.5 to 25.9 times the uncached tokens</text>
+
+      <rect class="box" x="20" y="150" width="240" height="80" rx="8" />
+      <text class="t-title" x="140" y="178" text-anchor="middle">Every turn takes longer</text>
+      <text class="t-sub muted-t" x="140" y="198" text-anchor="middle">the queue grows, and so does the</text>
+      <text class="t-sub muted-t" x="140" y="216" text-anchor="middle">wait between a session's turns</text>
+
+      <path class="loop" d="M580,64 H740 V146" marker-end="url(#th-a2)" />
+      <path class="loop" d="M740,230 V320 H584" marker-end="url(#th-a2)" />
+      <path class="loop" d="M300,320 H140 V234" marker-end="url(#th-a2)" />
+      <path class="loop" d="M140,150 V126 H340 V108" marker-end="url(#th-a2)" />
+      <text class="t-sub k-bad" x="440" y="196" text-anchor="middle">each pass leaves more sessions</text>
+      <text class="t-sub k-bad" x="440" y="214" text-anchor="middle">in the system than the last</text>
+
+      <path class="cap-line" d="M258,24 V104" />
+      <text class="t-sub k-cap" x="258" y="16" text-anchor="middle">a session cap holds arrivals here</text>
+    </svg>
+    <p class="caption">
+      <b>Figure 2.</b> The collapse as a loop. Nothing in it depends on the surge continuing: once the
+      sessions in service no longer fit in the pool, evictions cause misses, misses lengthen every turn,
+      and longer turns keep more sessions in the system. A session cap acts on the one step an operator
+      controls, how many sessions are admitted, and so the loop never closes.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      Two measured definitions fix the terms used below. A run is in the <em>high-hit regime</em> if,
+      over its last 300 s, more than 80% of all turns hit and fewer than 20 sessions are in the system
+      on average. It is <em>collapsed</em> if, over its last 3,000 s, fewer than 20% of follow-ups hit.
+      A collapsed run <em>recovers</em> if it ends in the high-hit regime. Rates are always multiples of
+      the platform's own <Tex src={T.lref} />, which we measure with caching disabled and 32 sessions in
+      a closed loop.
+    </p>
+  </Container>
+
+  <!-- Experiments -->
+  <Container>
+    <h2 class="section-heading" id="experiments">Experiments</h2>
+    <h2>Setup</h2>
+    <p class="text">
+      A synthetic session sends 2,000 random token ids on its first turn. Each follow-up adds 100
+      decoded tokens and 550 fresh ones, so prompts grow by 650 tokens a turn and no two sessions share
+      a prefix. Between turns a session waits an exponential tool time with mean 5 s. The number of
+      turns is geometric with parameter 1/15, capped at 60 (14.8 on average), and sessions arrive as a
+      Poisson process. Two further workloads check that the result is not an artifact of this one: a
+      replay that draws turn counts, prompt and output lengths and tool times from 500 SWE-bench
+      Verified trajectories of a coding agent, and a variant in which every session starts with the
+      same 8,000-token prefix.
+    </p>
+    <p class="text">
+      The engines are SGLang 0.5.22 and vLLM 0.32.0 under FCFS scheduling. The default platform is
+      Qwen2.5-7B-Instruct on SGLang with one A100 80 GB and a 300,000-token KV pool, where
+      <Tex src={String.raw`\lambda_{\mathrm{ref}}=0.0715`} /> sessions per second. Variants swap in
+      SGLang's own pool size (955,757 tokens), vLLM, Llama-3.1-8B-Instruct, an H200 with a 600,000-token
+      pool, a 48 GB A40, Qwen2.5-32B split across four A100 40 GB GPUs with tensor parallelism, and a
+      cluster of four routed SGLang replicas. A <em>burst test</em> runs the same 8,700 s of traffic
+      above <Tex src={T.lref} /> three ways, as in Figure 1. A <em>cut test</em> induces the collapse
+      with the burst, steps the arrival rate down at 2,400 s, and runs for up to 12 hours.
+    </p>
+    <h2>The Collapse Appears Everywhere We Looked</h2>
+    <p class="text">
+      On five single-GPU setups at two rates each, the one-minute surge collapsed 30 of 30 runs. All 30
+      matched runs without the surge stayed in the high-hit regime, and so did all 30 runs with the
+      surge behind a cap.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartOutcomes()} />
+    <p class="caption">
+      <b>Figure 3.</b> Every run of the burst test, one dot per run, coloured by the share of follow-ups
+      hitting at the end of the run. The only difference between the middle column and the other two is
+      one minute of extra arrivals, or the same minute behind a cap. Drawn from the per-run outcomes
+      behind the paper's Table 2.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      The same pattern held outside that grid. Ten fresh seeds between 1.45 and 1.85
+      <Tex src={T.lref} /> collapsed 10 of 10. A 48 GB A40 collapsed 4 of 4 and 8 of 8. Replayed
+      coding-agent sessions collapsed 4 of 4 after a burst of 100, and shared-prefix sessions 3 of 3.
+      On Qwen2.5-32B across four GPUs all 8 surge runs ended at zero hits, 5 of them also meeting the
+      stricter rule that requires a growing queue. Spreading the 200 extra sessions over 10 or 30
+      minutes still collapsed every A100 and A40 run, so the trigger is the number of extra sessions,
+      not the sharpness of the spike. Its size matters: over five seeds the collapse went from 0 of 5
+      runs with 25 extra sessions to 5 of 5 with 100, with the halfway point between 25 and 40.
+    </p>
+    <p class="text">
+      Scheduling by cache content does not remove the problem. SGLang's longest-prefix-match scheduler
+      collapsed in 8 of 10 runs once its waiting queue passed 128 and it fell back to FCFS, and with
+      that fallback disabled no run stayed in the high-hit regime. On vLLM every collapsed run also
+      preempted between 64 and 97 running requests, against none in 81 SGLang runs.
+    </p>
+    <h2>What It Costs</h2>
+    <p class="text">
+      Across 12 setup-and-rate pairs and 123 runs, median session latency after the surge was at least
+      20.8 to 35.4 times that of capped runs in the nine pairs where a median was reached, for example
+      1,571 s against 58.6 s at 1.35 <Tex src={T.lref} />. In the other three pairs so many sessions
+      never finished (18 to 72%) that no median exists. The engine recomputed 9.5 to 25.9 times the
+      uncached prefill, completed sessions at 0.37 to 0.84 of the capped rate, and finished 0.03 of the
+      baseline's sessions within their deadline.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartCost()} />
+    <p class="caption">
+      <b>Figure 4.</b> The cost of thrashing, as multiples of the same quantity in capped or unbursted
+      runs. Time to first token is the worst hit because it carries the queue wait; time per output
+      token degrades too, because chunked prefill of whole prompts interleaves with decoding. The
+      server-side figures come from Prometheus scrapes on the A40 and on the four-GPU 32B setup.
+    </p>
+  </Container>
+
+  <!-- Recovery -->
+  <Container>
+    <h2 class="section-heading" id="recovery">Where the Boundary Is</h2>
+    <p class="text">
+      If a surge causes the collapse, does removing load end it? Only if the cut goes far enough. We
+      induced the collapse, cut the arrival rate at 2,400 s, and watched for up to 12 hours. On SGLang
+      and vLLM with synthetic traffic, hits came back in every run cut to 0.80 <Tex src={T.lref} /> or
+      lower and in no run cut to 1.15. The engine that served 1.65 <Tex src={T.lref} /> before the
+      surge could not be brought back at 1.15.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartCuts()} />
+    <p class="caption">
+      <b>Figure 5.</b> Rate cuts after a burst. Each disc is one group of runs at one rate after the
+      cut, filled by the share whose hits returned within the run. Fine 12-hour cuts at the
+      300,000-token pool place the boundary at 1.0055 <Tex src={T.lref} />, against 1.019
+      <Tex src={T.lref} /> predicted from the engine's measured deep-queue speed (95% interval 1.009 to
+      1.030). Drawn from the cut outcomes behind the paper's Figure 2.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      The boundary matters for two reasons. First, it is where the theory says it should be. Theorem 1
+      below puts the threshold at the all-miss capacity times the server's speed with a deep queue,
+      <Tex src={T.mu} />. We measured that speed separately, with 256 and 512 sessions in a closed loop,
+      as 1.019 (1.009 to 1.030), and the cut tests landed within 0.014 <Tex src={T.lref} /> of it.
+      Second, recovery near the boundary is slow. At a nominal 0.95 <Tex src={T.lref} /> all 6 runs
+      were draining, yet only 1 of 6 got its hits back within 12 hours, against 3 of 3 at 0.90. An
+      operator who trims load to just under capacity should expect to wait.
+    </p>
+    <p class="text">
+      The result is narrower than the collapse itself. Replayed coding-agent sessions separated cleanly
+      by direction of drift (5 of 5 draining at 0.80, 5 of 5 growing at 1.15), but only 1 of 5 restored
+      its hits within 12 hours at 0.80. At SGLang's own pool size and on the A40 with a 200,000-token
+      pool, the fine cuts did not bracket a boundary.
+    </p>
+  </Container>
+
+  <!-- Theory -->
+  <Container>
+    <h2 class="section-heading" id="theory">The Stability Limit</h2>
+    <p class="text">
+      To see why the boundary sits at the all-miss rate, we model the engine as a queue. Sessions arrive
+      as a Poisson process of rate <Tex src={String.raw`\lambda`} />. A session has a random number of
+      turns <Tex src="T" />, at most <Tex src="K" />, separated by tool times of finite mean. Turn
+      <Tex src="k" /> needs work <Tex src={String.raw`c_k^m`} /> if it misses and
+      <Tex src={String.raw`c_k^h\le c_k^m`} /> if it hits, and the first turn always misses. A pool of
+      <Tex src="M" /> tokens holds the reservations of running requests and at most one idle cached
+      entry per session. Admission is FCFS: the oldest waiting request enters as soon as its
+      reservation fits, evicting idle entries in LRU order. A follow-up hits exactly when its session's
+      entry is still in the pool at admission.
+    </p>
+    <p class="text">
+      Write <Tex src={String.raw`G_k=P(T\ge k)`} /> and let <Tex src={T.mu} /> be the total service
+      rate whenever any request is running. Define the all-miss capacity and the threshold:
+    </p>
+    <Tex block src={String.raw`\lambda_{\mathrm{miss}}=\Big(\sum_{k\ge 1}G_k\,c_k^m\Big)^{-1},\qquad \lambda_c=\mu_*\,\lambda_{\mathrm{miss}}.`} />
+    <p class="text">
+      <b>Theorem 1 (all-miss stability boundary).</b> Start from any finite state.
+    </p>
+    <ul>
+      <li><p class="text">
+        If <Tex src={String.raw`\lambda<\lambda_c`} />, then almost surely the system is empty a
+        positive fraction of the time, and a positive fraction of follow-ups hit.
+      </p></li>
+      <li><p class="text">
+        If <Tex src={String.raw`\lambda>\lambda_c`} />, then almost surely there is a finite time after
+        which no newly sent follow-up hits, and the number of outstanding requests grows at least
+        linearly:
+      </p></li>
+    </ul>
+    <Tex block src={String.raw`\liminf_{t\to\infty}\frac{\mathrm{out}(t)}{t}\;\ge\;\frac{\lambda-\lambda_c}{\lambda_{\mathrm{miss}}\,W_{\max}},\qquad W_{\max}=\sum_{k\le K}c_k^m.`} />
+    <p class="text">
+      The hit costs <Tex src={String.raw`c_k^h`} /> do not appear in <Tex src={T.lc} />. That is the
+      content of the theorem. That an all-miss server empties below its capacity is classical; what is
+      new is that making hits cheaper, by any factor, does not move the threshold at all. Cheap hits
+      raise what the server can carry while they last. They do not raise what it can carry forever.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartBorrowed()} />
+    <p class="caption">
+      <b>Figure 6.</b> Borrowed capacity. In the calibrated default model a session costs 14.0 s of
+      work if every turn misses, so <Tex src={String.raw`\lambda_{\mathrm{miss}}=\lambda_{\mathrm{ref}}`} />,
+      while a server on which every follow-up hits carries 3.27 times that. Everything between the two
+      is served only while the cache holds. Theorem 1 says the long-run limit is the left edge of that
+      band, wherever its right edge is.
+    </p>
+  </Container>
+
+  <Container>
+    <h2>Why Hits Stop: the Miss Certificate</h2>
+    <p class="text">
+      The proof turns on one inequality. Suppose session <Tex src="i" /> sends a follow-up at time
+      <Tex src="s" /> while requests of other sessions, sent earlier, are still outstanding. Each of
+      those will be admitted before <Tex src="i" />'s follow-up, because admission is FCFS, and each
+      evicts the oldest idle entry first, because eviction is LRU. Session <Tex src="i" />'s entry is
+      older than anything they bring. So if their contexts together with <Tex src="i" />'s entry exceed
+      the pool,
+    </p>
+    <Tex block src={String.raw`\sum_{q\in \mathrm{Out}_{-i}(s)}x_q\;+\;x_i(s)\;>\;M,`} />
+    <p class="text">
+      the follow-up misses, whatever else happens. This is LRU's stack property, the same fact that
+      underlies the classical analysis of paging, applied to one request.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartCertificate()} />
+    <p class="caption">
+      <b>Figure 7.</b> The certificate at the default pool. Every cached context holds at least the
+      2,000-token first prompt, so 150 outstanding requests of other sessions are enough to guarantee
+      that a follow-up misses. A queue that deep is all it takes; the rest of the proof shows that
+      above <Tex src={T.lc} /> the system reaches such a queue and never comes back.
+    </p>
+  </Container>
+
+  <NoteRow>
+    <p class="text">
+      The argument has three steps. The certificate shows that a deep enough backlog forces every
+      follow-up to miss. A coupling shows that while the certificate holds, the system moves exactly
+      like a copy in which every follow-up is forced to miss. A drift argument shows that above
+      <Tex src={T.lc} /> that all-miss copy drifts upward for good, so from a deep enough backlog no
+      later follow-up hits with probability at least one half. Poisson arrivals reach such a backlog
+      again and again, and a conditional Borel–Cantelli argument turns "at least one half, infinitely
+      often" into "almost surely, eventually". Below <Tex src={T.lc} /> the reverse holds: hits never
+      cost more than misses, so even an all-miss server empties, and an empty system lets follow-ups
+      hit.
+    </p>
+    <Fragment slot="note">
+      At 1.65 <Tex src={T.lmiss} /> in the calibrated model the backlog grows by more than 23 requests
+      an hour, since the largest session costs <Tex src={String.raw`W_{\max}=99.8`} /> s.
+    </Fragment>
+  </NoteRow>
+
+  <Container>
+    <h2>What the Theorem Does Not Say</h2>
+    <p class="text">
+      Theorem 1 is asymptotic. It says hits eventually cease above <Tex src={T.lc} />; it does not say
+      when. That gap is real: without a surge, the engine at 1.65 <Tex src={T.lref} /> in Figure 1
+      keeps its hits for the whole run. In the calibrated model with processor sharing we prove that,
+      started from the all-hit stationary state at 1.35 <Tex src={T.lref} />, hits persist past
+      8,700 s with probability at least 0.916 and for at least 14.7 hours on average (1.7 hours at
+      1.65). So the regime above <Tex src={T.lref} /> is not stable; it is long-lived, and a surge
+      ends it early.
+    </p>
+    <p class="text">
+      The theorem also assumes greedy FCFS admission, which is why a session cap can escape it. It is
+      not proved at exactly <Tex src={String.raw`\lambda=\lambda_c`} />. It extends to partial reuse of
+      a prefix without change, and, for vLLM's order of recomputing preempted requests, the collapse
+      half still holds for first admissions. For recovery after a cut to load
+      <Tex src={String.raw`\rho<1`} /> of the all-miss capacity, we prove that the expected time to the
+      first follow-up hit is
+    </p>
+    <Tex block src={String.raw`E[\tau_{\mathrm{hit}}]=\frac{V_\psi(0)}{1-\rho}\,\big(1+o(1)\big)`} />
+    <p class="text">
+      as the expected miss work at the cut, <Tex src={String.raw`V_\psi(0)`} />, grows. This is a time
+      to the first hit in the model. It bounds neither how long the queue takes to drain nor how long
+      hits then last. It does match the experiments in kind: the factor
+      <Tex src={String.raw`1/(1-\rho)`} /> is why cuts to just under capacity recover so slowly.
+    </p>
+  </Container>
+
+  <!-- Admission control -->
+  <Container>
+    <h2 class="section-heading" id="admission">Admission Control</h2>
+    <p class="text">
+      If the collapse starts when more sessions are in service than the pool holds, the direct remedy
+      is to limit how many are in service. A <em>session cap</em> <Tex src="n" /> does this at a gate
+      in front of the engine: new sessions wait while <Tex src="n" /> are active, and none is turned
+      away. In the burst test a cap kept the high-hit regime in 30 of 30 synthetic runs and 4 of 4
+      replayed ones.
+    </p>
+    <h2>Eleven Policies under the Same Surge</h2>
+    <p class="text">
+      A cap is one of several controls that bound concurrency, and not the best at everything. We ran
+      eleven policies against the same surge at 1.65 <Tex src={T.lref} />, four seeds each, and counted
+      the sessions that finished within a 140 s deadline, twice the baseline's 95th-percentile session
+      duration.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartPolicies(POLICIES)} />
+    <p class="caption">
+      <b>Figure 8.</b> On-time completions under a 200-session surge at 1.65 <Tex src={T.lref} />
+      (default platform, arrivals in 1,200 to 6,000 s, mean of four seeds). Blue: all four runs kept
+      the high-hit regime. Red: all four collapsed. Every policy that bounds how many sessions are in
+      service kept its hits. Pinning cache entries for a time, without limiting sessions, did not: it
+      performed like no control at all.
+    </p>
+  </Container>
+
+  <Container>
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Policy</th><th>How it works</th><th>Turned away</th><th>Made to wait (median)</th><th>First reply, p95</th></tr></thead>
+        <tbody>
+          {POLICIES.map((r) => (
+            <tr>
+              <td><b>{r.policy}</b></td>
+              <td>{r.mech}</td>
+              <td>{r.rejected ? `${r.rejected.toFixed(1)}%` : '0'}</td>
+              <td>{r.waited ? `${r.waited.toFixed(1)}% (${r.wait} s)` : '0'}</td>
+              <td>{r.p95}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">
+      <b>Table 2.</b> The same eleven policies (paper Table 3). First-reply latency includes time spent
+      waiting at a gate.
+    </p>
+    <p class="text">
+      The trade is plain in the numbers. Shedding at the cap turns away a quarter of arrivals and in
+      return matches the no-burst reference on on-time completions with a p95 first reply under 2 s.
+      Parking pauses sessions between turns and turns no one away, at the price of long tails. The
+      plain session cap is lossless and simple, but more than half of sessions wait at the gate, a
+      median of 117 s, and it finished 0.65, 0.74 and 0.78 as many sessions on time as shedding at the
+      cap, shedding on latency and parking. Which is right depends on whether a late answer is worth
+      more than none.
+    </p>
+    <h2>Reversing a Collapse in Progress</h2>
+    <p class="text">
+      A cap that only gates new arrivals cannot help an engine that is already thrashing, because the
+      sessions causing the damage are already inside. A <em>pausing</em> cap also holds active sessions
+      between their turns until the number in service is back under the cap, then lets them resume in
+      order. Engaged at 1,800 s into an established collapse, it restored the high-hit regime in 9 of 9
+      initial and 10 of 10 fresh-seed runs on the A100, in 7 of 7 valid runs and 8 of 8 on the A40 at
+      1.35 and 2.0 <Tex src={T.lref} />, and in 4 of 4 runs on the 32B model. No session was dropped.
+      Parking did as well at 1.65 <Tex src={T.lref} /> (10 of 10); headroom admission, which does not
+      pause, recovered fully in 3 of 10.
+    </p>
+    <h2>Which Caps Are Safe</h2>
+    <p class="text">
+      A cap chosen by experiment works where it was tested. We also want one that is safe by
+      construction. The natural candidate is a cap sized to the pool: small enough that the contexts
+      of all active sessions, plus room for a follow-up, fit in <Tex src="M" /> at once, so no active
+      session's entry ever has to be evicted. Write <Tex src="W_h" /> for a session's mean work when
+      every follow-up hits and <Tex src="D" /> for its mean total tool time.
+    </p>
+    <p class="text">
+      <b>Theorem 2 (pool-sized lossless session cap).</b> In the calibrated model with exponential
+      tool times and an FCFS gate, let <Tex src={T.nstar} /> be the cap that maximizes
+    </p>
+    <Tex block src={String.raw`\lambda_B(n)=\Big(W_h+\bar m_n+\frac{D}{n\,\beta_n}\Big)^{-1}`} />
+    <p class="text">
+      over caps that leave room for a follow-up, where <Tex src={String.raw`\bar m_n`} /> bounds the
+      extra miss work per session and <Tex src={String.raw`\beta_n\ge 1`} /> is computed from the pool,
+      the size and cost schedules, the turn law and the mean tool time. Under processor sharing with
+      cap <Tex src={T.nstar} />, at <em>every</em> arrival rate the long-run share of follow-ups that
+      hit stays above a positive floor, so the probability of a permanent trap is zero; and below
+      <Tex src={String.raw`\lambda_B(n^*)`} /> the gate queue empties again and again. A weaker cap is
+      certified for every server of total rate at most one.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartCaps(CERTS)} />
+    <p class="caption">
+      <b>Figure 9.</b> Certified caps by pool size (paper Table 4). The certified rate tracks how many
+      whole contexts fit in the pool. The hit floors that go with the processor-sharing caps are
+      {CERTS.map((c) => c.psHits.toFixed(3)).join(', ')}. At 150,000 tokens no cap is certified at the
+      all-miss rate: reaching it needs at least 6 sessions in service, and with 6 a follow-up has no
+      guaranteed room.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      A cap has a ceiling of its own, and it has nothing to do with the GPU. A session spends most of
+      its life waiting for tools, and a cap counts it as active the whole time. So a cap of
+      <Tex src="n" /> can complete at most <Tex src={String.raw`n/(D+W_h)`} /> sessions per second, as
+      in classical closed-system analysis. Above that rate the engine keeps its hits and the queue at
+      the gate grows without bound. No fixed cap suits every workload: the slower the tools, the
+      larger the cap must be, and the pool limits how large it can be. Try it.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <div class="widget th-calc" data-th-calc data-calc={JSON.stringify(CALC)}>
+      <div class="widget-head">
+        <h3>How large must a session cap be?</h3>
+        <span class="ref">a cap of n completes at most n / (D + W<sub>h</sub>) sessions per second</span>
+      </div>
+      <div class="th-calc-body">
+        <div class="th-controls">
+          <div class="control">
+            <label for="th-load">Arrival rate <output data-out="load">1.65 λref</output></label>
+            <input id="th-load" type="range" min="0.5" max="3" step="0.05" value="1.65" data-in="load" />
+          </div>
+          <div class="control">
+            <label for="th-tool">Mean time of one tool call <output data-out="tool">5.0 s</output></label>
+            <input id="th-tool" type="range" min="1" max="30" step="0.5" value="5" data-in="tool" />
+          </div>
+          <div class="readings">
+            <div>time a session spends in tools, D: <b data-out="D"></b></div>
+            <div>work if every follow-up hits, W<sub>h</sub>: <b data-out="wh"></b></div>
+            <div>smallest cap that can keep up: <b data-out="need"></b></div>
+          </div>
+        </div>
+        <div class="th-pools" data-pools></div>
+      </div>
+      <p class="th-verdict" data-out="verdict"></p>
+    </div>
+    <p class="caption">
+      <b>Figure 10.</b> The throughput ceiling of a cap, for the paper's default workload (14.76 turns
+      a session; <Tex src={String.raw`\lambda_{\mathrm{ref}}=0.0715`} /> sessions/s). Each bar is the
+      largest cap certified for a pool (<Tex src={T.nstar} />, Figure 9), and the black mark is the
+      smallest cap that can keep up. At the default settings the cap must be at least 9, and the
+      300,000-token pool certifies only 7: every cap of 8 or fewer is unstable at 1.65
+      <Tex src={T.lmiss} />. The certificates themselves were computed for 5 s tool calls; the
+      calculator moves only the ceiling.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      <b>Proposition 3 (recovery by a pausing cap).</b> In the same model, run uncapped until some time,
+      then engage a pausing gate at cap <Tex src="n" />. The number of active sessions falls to
+      <Tex src="n" /> in finite expected time with no further pauses, every paused session is served
+      in finite expected time, and at <Tex src={T.nstar} /> the hit floor of Theorem 2 holds from then
+      on. Below <Tex src={String.raw`\lambda_B(n)`} /> the gate also releases itself in finite expected
+      time. The constants in that last bound are far above the time scales of an engine, so it
+      supports the measured recoveries in kind, not in size.
+    </p>
+    <p class="text">
+      The certificates are conservative next to the caps that worked in practice, and the paper says so.
+      The closed-loop cap of 20 used in the burst test is certified only below 0.9502
+      <Tex src={T.lref} /> at the 300,000-token pool, yet it kept hits in every run at 1.35 and 1.65.
+      In the other direction, the certified cap <Tex src={String.raw`n^*=7`} />, tested after a surge at
+      1.15 <Tex src={T.lref} />, kept hits in 4 of 4 A100 runs but bounded the queue in only 2 of 4 (8
+      of 8 on the A40). Real engines batch requests; they do not share the processor evenly, and the
+      guarantee is proved for a server that does.
+    </p>
+  </Container>
+
+  <!-- Multi-replica -->
+  <Container>
+    <h2 class="section-heading" id="replicas">More Than One GPU</h2>
+    <p class="text">
+      Production systems run many replicas behind a router, and a prefix cache changes what good
+      routing means. A session's cached prefix lives on one replica. Send its next turn anywhere else
+      and that turn misses, however idle the other replica is. We ran four A100 replicas under mixed
+      traffic and put a surge of 400 sessions on one of them, e0.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <div class="th-routes">
+      {ROUTES.map((r) => (
+        <div class="th-route">
+          <svg class="diagram th-dg" viewBox="0 0 270 190" role="img" aria-label={`${r.name}: ${r.line}`}>
+            <defs>
+              <marker id={`th-r-${r.id}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ah" /></marker>
+            </defs>
+            <text class="t-sub muted-t" x="42" y="18" text-anchor="middle">surge</text>
+            <path class="line" d="M42,24 V50" marker-end={`url(#th-r-${r.id})`} />
+            {[0, 1, 2, 3].map((k) => (
+              <g>
+                <rect class={`rep ${k === 0 ? r.e0 : r.peers}`} x={16 + k * 62} y="56" width="52" height="74" rx="8" />
+                <text class="t-title" x={42 + k * 62} y="88" text-anchor="middle">e{k}</text>
+                <text class="t-sub" x={42 + k * 62} y="112" text-anchor="middle">{(k === 0 ? r.e0 : r.peers) === 'good' ? 'hits' : 'no hits'}</text>
+              </g>
+            ))}
+            {r.arrows && [1, 2, 3].map((k) => (
+              <path class="line dash" d={`M42,132 V160 H${42 + k * 62} V136`} marker-end={`url(#th-r-${r.id})`} />
+            ))}
+            {r.arrows && <text class="t-sub muted-t" x="135" y="180" text-anchor="middle">waiting sessions move</text>}
+          </svg>
+          <p class="th-route-name">{r.name}</p>
+          <p class="th-route-line">{r.line}</p>
+        </div>
+      ))}
+    </div>
+    <p class="caption">
+      <b>Figure 11.</b> Three ways to route the same surge. Load-aware escape routing is the natural
+      fix for one overloaded replica, and at 200 extra sessions it worked (3 of 3 runs). At 400 it
+      spread the collapse to the whole cluster, because each escaping session brings a full-prompt
+      miss to a replica that was healthy.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      Uncapped escape routing raised the cluster's median session latency from 15.7 s without a surge
+      to 255.8 s, server-side time to first token 682 times to 72.17 s, and time per output token 13.2
+      times to 206.5 ms. With a cap of 32 on each replica the same routing kept hits on all four: 18.7 s
+      median latency, 0.34 s to first token and 24.9 ms per output token. That is 13.7 times faster
+      than uncapped escape with 7.8 times less uncached prefill. One cap for the whole cluster is not
+      a substitute: a single global cap of 128 left 74% of the sessions arriving in the measurement
+      window still waiting at its gate when its one run ended.
+    </p>
+  </Container>
+
+  <Container width="large" tone="gray">
+    <Fragment set:html={chartFleet()} />
+    <p class="caption">
+      <b>Figure 12.</b> Hit share over time on the two multi-GPU setups. Top: the cascade and its
+      containment on four replicas. Bottom: on Qwen2.5-32B across four GPUs at 1.50
+      <Tex src={T.lref} />, a pausing cap engaged at 1,800 s restores the hits and releases itself.
+      Drawn from the series behind the paper's Figure 3.
+    </p>
+  </Container>
+
+  <Container>
+    <p class="text">
+      The theory for several replicas covers routing that ignores load. On <Tex src="R" /> replicas of
+      the model of Theorem 2, a follow-up that migrates misses. Under processor sharing, sticky and
+      round-robin routing with equal weights collapse all <Tex src="R" /> replicas above
+      <Tex src={String.raw`R\,\lambda_{\mathrm{ref}}`} />. A single lossless FCFS gate that dispatches
+      whenever any replica is below <Tex src={T.nstar} /> keeps the hit floor of Theorem 2 on all
+      <Tex src="R" /> at every rate and empties again and again below
+      <Tex src={String.raw`R\,\lambda_B(n^*)`} />. A global cap of
+      <Tex src={String.raw`R\,n^*`} />, by contrast, does not stop skewed routing from overloading one
+      replica. Escape routing and the cap of 32 used in the experiment lie outside these results: the
+      cascade in Figure 12 is something we measured, not something we proved.
+    </p>
+  </Container>
+
+  <!-- Limits -->
+  <Container>
+    <h2 class="section-heading" id="limits">Limits</h2>
+    <ul>
+      <li><p class="text">
+        <b>The model is not the engine.</b> Engines reuse partial prefixes, evict during decoding,
+        refresh the prefixes of waiting requests, and preempt (vLLM did in every collapsed run). The
+        deep-queue speed <Tex src={T.mu} /> is flat only on average at the 300,000-token pool and is
+        unresolved at SGLang's own pool size.
+      </p></li>
+      <li><p class="text">
+        <b>The boundary is localized in one place.</b> Fine cuts fixed it at the 300,000-token pool on
+        an A100. On the A40 the cuts separated at 0.968 <Tex src={T.lref} /> (0.956 to 0.979) at 300,000
+        tokens and did not bracket a boundary at 200,000.
+      </p></li>
+      <li><p class="text">
+        <b>The traffic is mostly synthetic.</b> Replayed sessions come from one agent with no client
+        backoff, and at 0.80 <Tex src={T.lref} /> they recovered in only 1 of 5 runs within 12 hours.
+        The paper's study of public diurnal traces runs on a simulator, and that simulator missed 24 of
+        54 engine predictions fixed in advance, so those results describe the model.
+      </p></li>
+      <li><p class="text">
+        <b>The cap certificates are conservative and assume processor sharing.</b> The cap of 20 that
+        worked at 1.65 <Tex src={T.lref} /> is certified only below 0.9502 <Tex src={T.lref} />. Under
+        the certified cap of 7 the queue grew in 2 of 4 A100 runs.
+      </p></li>
+      <li><p class="text">
+        <b>A cap queues; it does not guarantee timeliness.</b> At 1.65 <Tex src={T.lref} /> it finished
+        0.65, 0.74 and 0.78 as many sessions on time as shedding at the cap, shedding on latency and
+        parking.
+      </p></li>
+      <li><p class="text">
+        <b>Time horizons.</b> Persistence is observed to the end of a run, from 8,700 s to 12 hours.
+        Theorem 1 is asymptotic, and no practical bound on the time from surge to collapse is proved.
+      </p></li>
+      <li><p class="text">
+        <b>Hardware and classification.</b> The benchmarks cover 7B and 8B models on single A100, H200
+        and A40 GPUs, a four-A100 cluster and one 32B setup, with 3 to 10 runs per cell. A growing
+        queue accompanied the loss of hits in 23 of the 30 initial runs; in the rest the hits were
+        gone but the queue did not meet the slope rule.
+      </p></li>
+    </ul>
+    <p class="text">
+      For an operator the practical reading is short. Measure the engine's throughput with caching
+      turned off. Treat that, not the cache-on throughput, as the load the system can carry through a
+      surge, and provision below it with margin, since recovery just under the limit is slow. Put a
+      session gate on each replica and size it to the tool times of the workload.
+    </p>
+  </Container>
+
+  <!-- Related -->
+  <Container>
+    <h2 class="section-heading" id="related">Related Work</h2>
+    <p class="text">
+      Thrashing is an old idea: virtual memory collapses once the working sets of running programs
+      exceed physical memory, and our miss certificate is the single-request form of that condition.
+      The difference here is the tool call. An agent session spends most of its life outside the
+      engine, so throughput under a cap is bounded by tool time, not GPU speed. Regimes that coexist at
+      one external load are also known from slotted ALOHA, loss networks and metastable failures in
+      distributed systems. In our setting the amplification comes from prefix reuse itself, and it
+      pulls the threshold all the way down to the cache-free capacity.
+    </p>
+    <p class="text">
+      Recent systems pin, pause or cap multi-turn KV state, share or compress it, or schedule around
+      it. Figure 8 benchmarks three of those ideas: an AIMD concurrency window, TTL pinning and session
+      parking. Concurrent preprints study overload of prefix caches empirically or with cache-free
+      queueing models; one reports a break-even load at 0.77 to 1.08 of all-miss capacity, consistent
+      with the boundary measured here. None proves a stability threshold coupled to the cache, the
+      rates at which a lossless cap is safe, or gate guarantees across replicas. The paper's related
+      work section gives the references.
+    </p>
+  </Container>
+
+  <!-- Code -->
+  <NoteRow id="code">
+    <h2 class="section-heading" id="reproduce">Code and Data</h2>
+    <p class="text">
+      The repository holds the load generator and the admission controllers that produced these runs,
+      the discrete-event simulator, the cluster configurations, the per-run summaries and the scripts
+      that draw every figure of the paper, with the paper's LaTeX source.
+    </p>
+    <CodeBlock code={CLONE} lang="bash" />
+    <p class="text">
+      The paper's plots build from the per-run CSV files in <code>reproduce/figures/data/</code>. The
+      charts on this page are drawn from the same data.
+    </p>
+    <CodeBlock code={FIGS} lang="bash" />
+    <p class="text">
+      To drive a running SGLang or vLLM endpoint with the paper's multi-turn workload, with or without
+      a session cap:
+    </p>
+    <CodeBlock code={LOAD} lang="bash" />
+    <p class="text">
+      <a href={REPO_THRASHING} class="button icon">Repository <Icon name="github" /></a> &nbsp;&nbsp;
+      <a href={ARXIV_THRASHING} class="button icon">arXiv <Icon name="paper" /></a>
+    </p>
+    <Fragment slot="note">
+      Multi-replica routing with per-replica caps is in <code>src/agentload/router.py</code> and
+      <code>configs/fleet/</code>.
+    </Fragment>
+  </NoteRow>
+
+  <!-- Abstract -->
+  <Container>
+    <h2 class="section-heading" id="abstract">Abstract</h2>
+    <p class="text">{ABSTRACT}</p>
+  </Container>
+
+  <!-- Citation -->
+  <Container id="cite">
+    <h2 class="section-heading" id="citation">Citation</h2>
+    <p class="text">
+      Akshat Valse, Mahdi Samani and Ali Jannesari. <em>Prefix-Cache Thrashing: Stability Limits and
+      Admission Control in LLM Agent Serving.</em> arXiv:{ARXIV_THRASHING_ID} [cs.LG], December 2026.
+    </p>
+    <CodeBlock code={BIBTEX} lang="plaintext" />
   </Container>
 </ProjectLayout>
 
-<style>
-  .paper-fig {
-    margin: 0;
-    background: #ffffff;
-    border-radius: 10px;
-    padding: 18px 20px;
-    border: 1px solid var(--rule);
+<script>
+  // Figure 10: the throughput ceiling of a session cap. All arithmetic is in the page; nothing is fetched.
+  document.querySelectorAll<HTMLElement>('[data-th-calc]').forEach((root) => {
+    const C = JSON.parse(root.dataset.calc ?? '{}') as { lref: number; calls: number; wh: number; caps: { pool: string; n: number }[] };
+    const $in = (k: string) => root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const $out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+    const pools = root.querySelector<HTMLElement>('[data-pools]')!;
+    const draw = () => {
+      const load = Number($in('load').value), tool = Number($in('tool').value);
+      const D = tool * C.calls, need = Math.ceil(load * C.lref * (D + C.wh) - 1e-9);
+      $out('load').textContent = `${load.toFixed(2)} λref`;
+      $out('tool').textContent = `${tool.toFixed(1)} s`;
+      $out('D').textContent = `${D.toFixed(1)} s`;
+      $out('wh').textContent = `${C.wh.toFixed(2)} s`;
+      $out('need').textContent = `n = ${need}`;
+      const top = Math.max(need, ...C.caps.map((c) => c.n)) * 1.08;
+      pools.innerHTML = C.caps.map((c) => {
+        const ok = c.n >= need;
+        return `<div class="th-pool"><span class="th-pool-name">${c.pool} tokens</span>` +
+          `<span class="th-bar"><span class="th-fill ${ok ? 'ok' : 'short'}" style="width:${((c.n / top) * 100).toFixed(1)}%"></span>` +
+          `<span class="th-need" style="left:${((need / top) * 100).toFixed(1)}%"></span></span>` +
+          `<span class="th-pool-val">n* = ${c.n}: ${ok ? 'large enough' : 'too small'}</span></div>`;
+      }).join('');
+      const fits = C.caps.filter((c) => c.n >= need);
+      $out('verdict').textContent = fits.length === C.caps.length
+        ? `Every pool shown certifies a cap of at least ${need}.`
+        : fits.length === 0
+          ? `No pool shown certifies a cap of ${need}. At this rate and tool time a certified cap would let its gate queue grow without bound; the load has to be shed or spread over more replicas.`
+          : `A cap of at least ${need} is needed. The ${fits[0].pool}-token pool is the smallest shown whose certified cap is large enough; below it, the gate queue would grow without bound.`;
+    };
+    root.querySelectorAll('input').forEach((el) => el.addEventListener('input', draw));
+    draw();
+  });
+</script>
+
+<style is:global>
+  /* Charts and diagrams of this page. Colours only through tokens, so both schemes work. */
+  .th-dg, .th-calc { --th-good: #2f7fbf; --th-bad: #cf5a52; --th-cap: #7a63cf; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-scheme='light']) .th-dg, :root:not([data-scheme='light']) .th-calc { --th-good: #7db7e8; --th-bad: #f08b95; --th-cap: #a999f0; }
   }
-  .paper-fig img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  .summary-table td {
-    vertical-align: top;
-  }
+  :root[data-scheme='dark'] .th-dg, :root[data-scheme='dark'] .th-calc { --th-good: #7db7e8; --th-bad: #f08b95; --th-cap: #a999f0; }
+  .th-dg .t-title { font-size: 14px; font-weight: 600; }
+  .th-dg .t-sub { font-size: 12.5px; }
+  .th-dg .t-num { font-family: 'Fira Code', monospace; font-size: 11.5px; fill: var(--ink-2); }
+  .th-dg .k-good { fill: var(--th-good); } .th-dg .k-bad { fill: var(--th-bad); } .th-dg .k-cap { fill: var(--th-cap); }
+  .th-dg .ax { stroke: var(--ink-2); stroke-width: 1.2; fill: none; }
+  .th-dg .grid { stroke: var(--rule); stroke-width: 1; }
+  .th-dg .s-good, .th-dg .s-bad, .th-dg .s-cap, .th-dg .s-ink { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+  .th-dg .s-good { stroke: var(--th-good); } .th-dg .s-bad { stroke: var(--th-bad); } .th-dg .s-cap { stroke: var(--th-cap); } .th-dg .s-ink { stroke: var(--ink); stroke-width: 1.6; }
+  .th-dg .thin { stroke-width: 0.9; opacity: 0.45; }
+  .th-dg .dash { stroke-dasharray: 5 4; }
+  .th-dg .f-good { fill: var(--th-good); } .th-dg .f-bad { fill: var(--th-bad); } .th-dg .f-cap { fill: var(--th-cap); } .th-dg .f-ink { fill: var(--ink); }
+  .th-dg .f-rule { fill: var(--rule-strong); opacity: 0.45; }
+  .th-dg .soft { opacity: 0.2; } .th-dg .mid { opacity: 0.6; } .th-dg .soft2 { opacity: 0.36; }
+  .th-dg .o-good { fill: none; stroke: var(--th-good); stroke-width: 2; }
+  .th-dg .o-bad { fill: none; stroke: var(--th-bad); stroke-width: 2; }
+  .th-dg .ah { fill: var(--ink-2); } .th-dg .ah-bad { fill: var(--th-bad); }
+  .th-dg .loop { stroke: var(--th-bad); stroke-width: 1.8; fill: none; }
+  .th-dg .cap-line { stroke: var(--th-cap); stroke-width: 3; stroke-linecap: round; fill: none; }
+  .th-dg .frame { fill: none; stroke: var(--rule-strong); stroke-width: 1.4; stroke-dasharray: 5 4; }
+  .th-dg .rep { stroke-width: 1.6; }
+  .th-dg .rep.good { fill: color-mix(in srgb, var(--th-good) 18%, var(--ground)); stroke: var(--th-good); }
+  .th-dg .rep.bad { fill: color-mix(in srgb, var(--th-bad) 18%, var(--ground)); stroke: var(--th-bad); }
+
+  .summary-table td { vertical-align: top; }
+
+  .th-routes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vw; }
+  .th-route-name { font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; margin: 0.6em 0 0.2em; color: var(--ink); }
+  .th-route-line { font-size: 13.5px; line-height: 1.5; margin: 0; color: var(--ink-2); }
+  @media (max-width: 820px) { .th-routes { grid-template-columns: 1fr; gap: 3vh; } .th-route svg { max-width: 360px; } }
+
+  .th-calc-body { display: grid; grid-template-columns: minmax(240px, 1fr) 1.4fr; gap: 3vw; align-items: start; padding-top: 1.5vh; }
+  .th-controls .control { margin-bottom: 1.4vh; }
+  .th-controls .control label { display: flex; justify-content: space-between; gap: 1em; font-size: 13.5px; }
+  .th-pools { display: grid; gap: 1.5vh; }
+  .th-pool { display: grid; grid-template-columns: 9.5em 1fr 13em; gap: 0.9em; align-items: center; font-family: 'Fira Code', monospace; font-size: 12px; color: var(--ink-2); }
+  .th-bar { position: relative; height: 16px; border-radius: 4px; background: var(--rule); }
+  .th-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+  .th-fill.ok { background: var(--th-good); } .th-fill.short { background: var(--th-bad); }
+  .th-need { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+  .th-verdict { margin: 2vh 0 0; padding-top: 1.5vh; border-top: 1px solid var(--rule-strong); font-size: 14px; color: var(--ink); }
+  @media (max-width: 820px) { .th-calc-body { grid-template-columns: 1fr; } .th-pool { grid-template-columns: 1fr; gap: 0.3em; } }
 </style>
