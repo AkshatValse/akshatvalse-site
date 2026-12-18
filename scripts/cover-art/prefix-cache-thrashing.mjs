@@ -1,13 +1,13 @@
-// Cover art for /research/prefix-cache-thrashing (Kaleido theme): "Seven fit". 1200 x 1600, full bleed.
+// Cover art for /research/prefix-cache-thrashing (Kaleido theme): "Iris". 1200 x 1600, full bleed.
 // Usage: node scripts/cover-art/prefix-cache-thrashing.mjs [out.svg]
 // Default output: public/research/prefix-cache-thrashing/cover-art.svg (resolved from this file's folder).
 // Node built-ins only and no randomness: two runs give byte-identical output.
 //
-// Public idea (project page): agent sessions share one finite prefix cache. While the sessions in
-// service fit in it, their prefixes stay cached; let in more and they evict one another. An
-// admission cap sized to the pool holds the rest at the door. The emblem is a round pool packed
-// exactly full by seven discs, with the surge queued along its rim. It shows no result or number
-// from the paper beyond the idea that the pool has a size.
+// Public idea (project page): sessions that share one finite cache evict one another, each
+// overwriting what the last one stored, and the work goes round without getting anywhere. What keeps
+// the system stable is a limit on how many are let in at once. The emblem is an iris: seven blades
+// in a ring, each lying over the next all the way round, so none is on top, and the opening they
+// leave between them is the size of what gets through. It shows no result or number from the paper.
 
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { motionStyle } from '../cover-art-motion.mjs';
 
 const W = 1200, H = 1600;
-const CX = 600, CY = 690;
+const CX = 600, CY = 780;
 
 // ---- palette (Kaleido + its optional deep accents) ----
 const P = {
@@ -37,60 +37,52 @@ const TAU = Math.PI * 2;
 const pt = (r, phi) => [CX + r * Math.sin(phi), CY - r * Math.cos(phi)];
 
 // ---- the picture ----
-// POOL is the cache: a pale disc. Seven equal discs pack it exactly (one in the middle, six round
-// it), so there is visibly no room for an eighth. The surge is a row of the same discs in warm
-// colours, held outside along the lower rim and running off both edges of the frame.
+// Blade k is everything outside a large circle D_k whose centre sits a little off the middle, in
+// direction k. The opening is where all the circles overlap: a curved heptagon. Blade k lies over
+// blade k+1, and the last lies over the first, so the part of blade k that shows is the part
+// inside D_(k-1). Each blade is lit along its own edge and deepens away from it.
 const LOOK = {
-  bg: [[0, P.cream], [0.5, tint(P.apricot, 'white', 4)], [1, P.pink]],  // vertical, top to bottom
-  pool: { r: 430, fill: [P.white, tint(P.lilac, 'white', 6)] },
-  disc: 128,          // radius of every disc, inside and out
-  gap: 14,            // air between neighbouring discs, and between a disc and the rim
-  // Inside, clockwise from 12 o'clock, then the centre. Each disc: [light, deep], lit from the upper left.
-  held: [
-    [tint(P.sky, 'white', 3), P.blue],
-    [P.sky, tint(P.blue, 'navy', 2)],
-    [P.blue, tint(P.violet, 'navy', 2)],
-    [tint(P.violet, 'white', 2), tint(P.violet, 'navy', 4)],
-    [tint(P.violet, 'white', 4), P.violet],
-    [tint(P.lilac, 'white', 1), tint(P.violet, 'white', 1)],
+  n: 7,
+  rho: 1010,          // radius of each circle D_k
+  off: 760,           // distance of its centre from the middle; the opening is about rho - off across
+  turn: 12,           // degrees: rotates the whole iris so no blade edge is level
+  // Each blade: [colour at its lit edge, colour far from it], round the ring.
+  blades: [
+    [P.cream, P.apricot],
+    [tint(P.apricot, 'white', 3), P.peach],
+    [tint(P.peach, 'white', 3), P.coral],
+    [P.pink, tint(P.coral, 'white', 1)],
+    [tint(P.lilac, 'white', 3), P.lilac],
+    [P.lilac, P.violet],
+    [tint(P.violet, 'white', 4), tint(P.violet, 'navy', 1)],
   ],
-  centre: [tint(P.navy, 'white', 3), P.navy],
-  // Outside, left to right along the lower rim: deepest at the door, paling toward the edges.
-  queue: [
-    [tint(P.apricot, 'white', 3), P.apricot], [P.apricot, P.peach], [P.peach, tint(P.coral, 'white', 2)],
-    [tint(P.coral, 'white', 3), P.coral],
-    [P.peach, tint(P.coral, 'white', 2)], [P.apricot, P.peach], [tint(P.apricot, 'white', 3), P.apricot],
-  ],
+  depth: 620,         // how far from its edge a blade reaches its deep colour
+  eye: [[0, P.blue], [0.5, tint(P.blue, 'navy', 5)], [1, P.navy]],  // the opening, centre outwards
 };
 
 const defs = [];
 const body = [];
-const stops = (list) => list.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
-let gid = 0;
-// A disc lit from the upper left: a diagonal gradient from its light to its deep colour.
-function disc([x, y], r, [light, deep], prefix) {
-  const id = `${prefix}${gid++}`, k = r * 0.72;
-  defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(x - k)}" y1="${f(y - k)}" x2="${f(x + k)}" y2="${f(y + k)}">${stops([[0, light], [1, deep]])}</linearGradient>`);
-  return `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="url(#${id})"/>`;
-}
+const stops = (list) => list.map(([o, c]) => `<stop offset="${f(o * 1000) / 1000}" stop-color="${c}"/>`).join('');
+const centre = (k) => pt(LOOK.off, (LOOK.turn / 360) * TAU + (k / LOOK.n) * TAU);
 
-// Background and the pool.
-defs.push(`<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">${stops(LOOK.bg)}</linearGradient>`);
-defs.push(`<linearGradient id="pool" x1="0" y1="0" x2="0" y2="1">${stops([[0, LOOK.pool.fill[0]], [1, LOOK.pool.fill[1]]])}</linearGradient>`);
-body.push(`<rect width="${W}" height="${H}" fill="url(#bg)"/>`);
-body.push(`<circle cx="${CX}" cy="${CY}" r="${LOOK.pool.r}" fill="url(#pool)"/>`);
+// The opening: seen through the blades, deepening to navy at its rim.
+const EYE_R = LOOK.rho - LOOK.off;
+defs.push(`<radialGradient id="eye" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${f(EYE_R * 1.25)}">${stops(LOOK.eye)}</radialGradient>`);
+body.push(`<rect width="${W}" height="${H}" fill="url(#eye)"/>`);
 
-// The seven in the pool.
-const R = LOOK.disc, RING = 2 * R + LOOK.gap;
-LOOK.held.forEach((c, i) => body.push(disc(pt(RING, (i / 6) * TAU), R, c, 'h')));
-body.push(disc([CX, CY], R, LOOK.centre, 'h'));
-
-// The surge outside: the same discs on a wider circle about the pool, centred on 6 o'clock.
-const OUT = LOOK.pool.r + LOOK.gap * 2 + R;
-const STEP = 2 * Math.asin((2 * R + LOOK.gap) / (2 * OUT));
-const n = LOOK.queue.length;
+// The blades.
 body.push('<g class="m">');
-LOOK.queue.forEach((c, i) => body.push(disc(pt(OUT, Math.PI + (i - (n - 1) / 2) * -STEP), R, c, 'q')));
+for (let k = 0; k < LOOK.n; k++) {
+  const [x, y] = centre(k), [px, py] = centre((k + LOOK.n - 1) % LOOK.n);
+  const [edge, deep] = LOOK.blades[k];
+  const r1 = LOOK.rho + LOOK.depth;
+  defs.push(`<radialGradient id="b${k}" gradientUnits="userSpaceOnUse" cx="${f(x)}" cy="${f(y)}" r="${r1}">${stops([[0, edge], [LOOK.rho / r1, edge], [1, deep]])}</radialGradient>`);
+  defs.push(`<clipPath id="c${k}"><circle cx="${f(px)}" cy="${f(py)}" r="${LOOK.rho + 1.5}"/></clipPath>`);  // 1.5 over, so no hairline shows between neighbours
+  // The frame with D_k cut out of it (even-odd), shown only inside D_(k-1).
+  const R = LOOK.rho;
+  const hole = `M${f(x - R)} ${f(y)}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`;
+  body.push(`<path clip-path="url(#c${k})" fill-rule="evenodd" fill="url(#b${k})" d="M-400 -400H${W + 400}V${H + 400}H-400Z${hole}"/>`);
+}
 body.push('</g>');
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${motionStyle('prefix-cache-thrashing', { x: CX, y: CY })}<defs>${defs.join('')}</defs>${body.join('')}</svg>\n`;

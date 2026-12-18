@@ -53,8 +53,8 @@ const sink = (k) => ({ role: 'sink', k });
 
 /** Per cover: how roles are assigned (see the header). */
 export const DARK_ART = {
-  // Seven fit: the warm field and the pale pool go to night; the seven discs and the queued surge keep their light.
-  'prefix-cache-thrashing': { ids: { bg: ground, pool: ground }, rest: motif },
+  // Iris: the pale blades go to night, deepest where they were palest; the violet blade and the blue opening keep their light.
+  'prefix-cache-thrashing': { pivot: 0.8, above: ground, below: motif },
   // Whirl: the peach, pink and lilac arms go to night; the violet and blue chambers keep their light.
   'inside-the-trap':      { pivot: 0.8, above: ground, below: motif },
   // Two wells: the bands step up out of black toward the figure-eight, which lifts to a lit violet.
