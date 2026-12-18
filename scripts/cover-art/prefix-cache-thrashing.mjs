@@ -1,13 +1,14 @@
-// Cover art for /research/prefix-cache-thrashing (Kaleido theme): "Iris". 1200 x 1600, full bleed.
+// Cover art for /research/prefix-cache-thrashing (Kaleido theme): "Residency". 1200 x 1600, full bleed.
 // Usage: node scripts/cover-art/prefix-cache-thrashing.mjs [out.svg]
 // Default output: public/research/prefix-cache-thrashing/cover-art.svg (resolved from this file's folder).
-// Node built-ins only and no randomness: two runs give byte-identical output.
+// Node built-ins only; the only "chance" is a fixed-seed generator, so two runs give byte-identical output.
 //
-// Public idea (project page): sessions that share one finite cache evict one another, each
-// overwriting what the last one stored, and the work goes round without getting anywhere. What keeps
-// the system stable is a limit on how many are let in at once. The emblem is an iris: seven blades
-// in a ring, each lying over the next all the way round, so none is on top, and the opening they
-// leave between them is the size of what gets through. It shows no result or number from the paper.
+// Public idea (project page): the frame is the cache, seen through time. Its width is the memory,
+// time runs down the page, and each ribbon is the share of the cache one session's prefix holds.
+// While few sessions are in service each keeps a broad ribbon for a long time. A surge lets in
+// too many: every one evicts another, nobody keeps a place, and the ribbons are shredded into
+// short slivers. With the number in service capped again, broad ribbons re-form. The picture is
+// a stylised drawing of that mechanism. It is not a plot of data from the paper.
 
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -15,7 +16,6 @@ import { fileURLToPath } from 'node:url';
 import { motionStyle } from '../cover-art-motion.mjs';
 
 const W = 1200, H = 1600;
-const CX = 600, CY = 780;
 
 // ---- palette (Kaleido + its optional deep accents) ----
 const P = {
@@ -30,62 +30,100 @@ const tint = (c, toward, steps) => {
   const a = rgb(c), b = rgb(toward === 'navy' ? P.navy : P.white), k = steps / 10;
   return hex(a.map((v, i) => v + (b[i] - v) * k));
 };
-
 const f = (n) => String(Math.round(n * 10) / 10);
-const TAU = Math.PI * 2;
-// Angle phi runs clockwise from 12 o'clock.
-const pt = (r, phi) => [CX + r * Math.sin(phi), CY - r * Math.cos(phi)];
+
+// A fixed-seed generator (mulberry32): the same numbers on every run.
+let seed = 20261218;
+const rnd = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 
 // ---- the picture ----
-// Blade k is everything outside a large circle D_k whose centre sits a little off the middle, in
-// direction k. The opening is where all the circles overlap: a curved heptagon. Blade k lies over
-// blade k+1, and the last lies over the first, so the part of blade k that shows is the part
-// inside D_(k-1). Each blade is lit along its own edge and deepens away from it.
 const LOOK = {
-  n: 7,
-  rho: 1010,          // radius of each circle D_k
-  off: 760,           // distance of its centre from the middle; the opening is about rho - off across
-  turn: 12,           // degrees: rotates the whole iris so no blade edge is level
-  // Each blade: [colour at its lit edge, colour far from it], round the ring.
-  blades: [
-    [P.cream, P.apricot],
-    [tint(P.apricot, 'white', 3), P.peach],
-    [tint(P.peach, 'white', 3), P.coral],
-    [P.pink, tint(P.coral, 'white', 1)],
-    [tint(P.lilac, 'white', 3), P.lilac],
-    [P.lilac, P.violet],
-    [tint(P.violet, 'white', 4), tint(P.violet, 'navy', 1)],
+  ground: P.cream,                // shows as the fine seams between ribbons
+  seam: 3,                        // width of a seam
+  step: 8,                        // the ribbons are sampled every `step` px down the page
+  // The held ribbons, left to right: [top colour, bottom colour]. Used above and below the surge.
+  held: [
+    [tint(P.violet, 'navy', 4), tint(P.violet, 'navy', 2)],
+    [P.violet, tint(P.violet, 'white', 2)],
+    [tint(P.blue, 'navy', 2), P.blue],
+    [P.blue, P.sky],
+    [tint(P.sky, 'navy', 1), P.sky],
+    [tint(P.lilac, 'navy', 1), P.lilac],
+    [tint(P.violet, 'white', 3), P.lilac],
   ],
-  depth: 620,         // how far from its edge a blade reaches its deep colour
-  eye: [[0, P.blue], [0.5, tint(P.blue, 'navy', 5)], [1, P.navy]],  // the opening, centre outwards
+  // The slivers of the surge take these, by turn.
+  torn: [P.coral, P.peach, P.pink, P.apricot, P.cream, tint(P.coral, 'white', 3), P.butter, P.lilac, tint(P.peach, 'white', 3)],
+  surge: [470, 1130],             // the stretch of the page in which slivers are born
+  slivers: 150,
 };
+
+// Each ribbon has a place in the left-to-right order (key), a life [y0, y1], a weight, and a taper:
+// the length over which it swells in and thins out. At every height the weights of the ribbons
+// alive there are scaled to fill the width exactly, since the cache is always full.
+const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const ribbons = [];
+const n = LOOK.held.length;
+for (let i = 0; i < n; i++) {
+  const key = (i + 0.5) / n, w = 0.62 + 0.8 * rnd(), ph = 6.283 * rnd();
+  // Before the surge: each holds from above the frame until the surge takes it, one after another.
+  ribbons.push({ key, y0: -400, y1: LOOK.surge[0] + 60 + 190 * rnd(), amp: w, ph, in: 1, out: 170, fill: LOOK.held[i] });
+  // After it: each re-forms, one after another, and holds to below the frame.
+  ribbons.push({ key: key + 1e-3, y0: LOOK.surge[1] - 170 + 190 * rnd(), y1: H + 400, amp: 0.62 + 0.8 * rnd(), ph: 6.283 * rnd(), in: 190, out: 1, fill: LOOK.held[(i + 3) % n] });
+}
+for (let j = 0; j < LOOK.slivers; j++) {
+  const life = 70 + 150 * rnd() * rnd();
+  const y0 = LOOK.surge[0] - 60 + (LOOK.surge[1] - LOOK.surge[0] - 20) * ((j + rnd()) / LOOK.slivers);
+  const c = LOOK.torn[j % LOOK.torn.length];
+  ribbons.push({ key: rnd(), y0, y1: y0 + life, amp: 0.16 + 0.5 * rnd(), in: life * 0.45, out: life * 0.45, fill: [c, c] });
+}
+ribbons.sort((a, b) => a.key - b.key);
+// A held ribbon also swells and thins slowly as it goes (ph is its phase); a sliver does not.
+const weight = (r, y) => r.amp * (r.ph === undefined ? 1 : 1 + 0.2 * Math.sin(y / 210 + r.ph)) * smooth((y - r.y0) / r.in) * smooth((r.y1 - y) / r.out);
+
+// Sample the left and right edge of every ribbon down the page.
+const rows = [];
+for (let y = -LOOK.step; y <= H + LOOK.step; y += LOOK.step) rows.push(y);
+const edges = ribbons.map(() => []);
+for (const y of rows) {
+  const w = ribbons.map((r) => weight(r, y));
+  const sum = w.reduce((a, b) => a + b, 0);
+  let x = 0;
+  w.forEach((v, k) => {
+    const wd = (v / sum) * W;
+    if (wd > 0.01) edges[k].push([y, x, x + wd]);
+    x += wd;
+  });
+}
 
 const defs = [];
 const body = [];
-const stops = (list) => list.map(([o, c]) => `<stop offset="${f(o * 1000) / 1000}" stop-color="${c}"/>`).join('');
-const centre = (k) => pt(LOOK.off, (LOOK.turn / 360) * TAU + (k / LOOK.n) * TAU);
-
-// The opening: seen through the blades, deepening to navy at its rim.
-const EYE_R = LOOK.rho - LOOK.off;
-defs.push(`<radialGradient id="eye" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${f(EYE_R * 1.25)}">${stops(LOOK.eye)}</radialGradient>`);
-body.push(`<rect width="${W}" height="${H}" fill="url(#eye)"/>`);
-
-// The blades.
+body.push(`<rect width="${W}" height="${H}" fill="${LOOK.ground}"/>`);
 body.push('<g class="m">');
-for (let k = 0; k < LOOK.n; k++) {
-  const [x, y] = centre(k), [px, py] = centre((k + LOOK.n - 1) % LOOK.n);
-  const [edge, deep] = LOOK.blades[k];
-  const r1 = LOOK.rho + LOOK.depth;
-  defs.push(`<radialGradient id="b${k}" gradientUnits="userSpaceOnUse" cx="${f(x)}" cy="${f(y)}" r="${r1}">${stops([[0, edge], [LOOK.rho / r1, edge], [1, deep]])}</radialGradient>`);
-  defs.push(`<clipPath id="c${k}"><circle cx="${f(px)}" cy="${f(py)}" r="${LOOK.rho + 1.5}"/></clipPath>`);  // 1.5 over, so no hairline shows between neighbours
-  // The frame with D_k cut out of it (even-odd), shown only inside D_(k-1).
-  const R = LOOK.rho;
-  const hole = `M${f(x - R)} ${f(y)}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z`;
-  body.push(`<path clip-path="url(#c${k})" fill-rule="evenodd" fill="url(#b${k})" d="M-400 -400H${W + 400}V${H + 400}H-400Z${hole}"/>`);
-}
+ribbons.forEach((r, k) => {
+  const e = edges[k];
+  if (e.length < 2) return;
+  // Inset each side by half a seam; where the ribbon is thinner than the seam it closes to nothing.
+  const h = LOOK.seam / 2;
+  const pts = e.map(([y, a, b]) => (b - a > LOOK.seam ? [y, a + h, b - h] : [y, (a + b) / 2, (a + b) / 2]));
+  let d = `M${f(pts[0][1])} ${pts[0][0]}`;
+  for (let i = 1; i < pts.length; i++) d += `L${f(pts[i][1])} ${pts[i][0]}`;
+  for (let i = pts.length - 1; i >= 0; i--) d += `L${f(pts[i][2])} ${pts[i][0]}`;
+  let fill = r.fill[0];
+  if (r.fill[0] !== r.fill[1]) {
+    const ya = Math.max(0, e[0][0]), yb = Math.min(H, e[e.length - 1][0]);
+    defs.push(`<linearGradient id="r${k}" gradientUnits="userSpaceOnUse" x1="0" y1="${ya}" x2="0" y2="${yb}"><stop offset="0" stop-color="${r.fill[0]}"/><stop offset="1" stop-color="${r.fill[1]}"/></linearGradient>`);
+    fill = `url(#r${k})`;
+  }
+  body.push(`<path d="${d}Z" fill="${fill}"/>`);
+});
 body.push('</g>');
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${motionStyle('prefix-cache-thrashing', { x: CX, y: CY })}<defs>${defs.join('')}</defs>${body.join('')}</svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${motionStyle('prefix-cache-thrashing', { x: W / 2, y: H / 2 })}<defs>${defs.join('')}</defs>${body.join('')}</svg>\n`;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2] ?? resolve(here, '../../public/research/prefix-cache-thrashing/cover-art.svg');
