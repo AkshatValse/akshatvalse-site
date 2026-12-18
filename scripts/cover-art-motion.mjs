@@ -32,6 +32,9 @@ const breath = (name, prop, from, to) =>
 const rot = (d) => `rotate(${d}deg)`;
 
 const CSS = {
+  // Admission gate: the arriving surge breathes softly against the gate while the four bounded channels stay calm.
+  'prefix-cache-thrashing': ({ x, y }) =>
+    `.m{transform-origin:${x}px ${y}px;animation:m 14s infinite}` + breath('m', 'transform', 'scale(1)', 'scale(1.018)'),
   // The whirl turns about its eye, one full turn in three minutes.
   'inside-the-trap': ({ x, y }) =>
     `.m{transform-origin:${x}px ${y}px;animation:m 180s linear infinite}@keyframes m{to{transform:rotate(360deg)}}`,

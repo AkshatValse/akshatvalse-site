@@ -12,6 +12,7 @@
  * and cv/cv.tex; change them together.
  */
 import { THEMES, type Theme, type ThemeName } from './themes';
+import { ARXIV_THRASHING_ID } from './site';
 
 
 interface ProjectData {
@@ -50,6 +51,29 @@ export type Project = ProjectData & Theme & { artDark: string };
 
 const DATA: ProjectData[] = [
   {
+    slug: 'prefix-cache-thrashing',
+    theme: 'mtan',
+    subtitle: 'Stability Limits and Admission Control in LLM Agent Serving',
+    badge: 'Preprint',
+    art: '/research/prefix-cache-thrashing/cover-art.svg',
+    artAlt: 'On a deep navy-to-plum background, seven warm coral, peach, and cream ribbons sweep from the left into a glowing vertical cream admission gate; to the right of the gate, four calm parallel horizontal channels in sky blue, lilac, apricot, and peach run cleanly to the right edge.',
+    title: 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving',
+    short: 'Prefix-Cache Thrashing',
+    advisor: 'Ali Jannesari',
+    dept: 'Computer Science',
+    status: 'Preprint',
+    dates: 'Aug. 2026 - present',
+    oneLiner:
+      'Proving that prefix hits cannot shift the FCFS/LRU stability threshold above all-miss capacity, showing how surges cascade across multi-replica clusters, and designing pool-sized session admission control that eliminates thrashing.',
+    tags: ['LLM serving', 'KV cache', 'admission control', 'queueing'],
+    group: 'current',
+    statusLine: ARXIV_THRASHING_ID
+      ? `Preprint with Mahdi Samani and Ali Jannesari, arXiv:${ARXIV_THRASHING_ID} (Dec. 2026).`
+      : 'Preprint with Mahdi Samani and Ali Jannesari, submitted to arXiv (Dec. 2026).',
+    headline:
+      'Surges above all-miss capacity collapsed SGLang and vLLM across 7B-32B GPUs (20.8-35.4x median latency); pool-sized session caps prevented collapse and cut 4-replica escape-routing latency 13.7x.',
+  },
+  {
     slug: 'inside-the-trap',
     theme: 'kaleido',
     subtitle: 'A Renewal Law for Prefix-Cache Collapse in LLM Agent Serving',
@@ -66,7 +90,7 @@ const DATA: ProjectData[] = [
       'Why a burst of agent traffic can leave an LLM serving engine stuck at a load it served before, a renewal law for the trapped state, and a session cap that gets it out.',
     tags: ['LLM serving', 'KV cache', 'queueing', 'registered experiments'],
     group: "current",
-    statusLine: "Preprint, arXiv:2611.08902. An extended paper is in preparation for submission.",
+    statusLine: 'Preprint, arXiv:2611.08902. Extended in Prefix-Cache Thrashing (Dec. 2026).',
     headline: 'In registered tests, a 200-session burst left the engine at zero cache hits in all 30 runs, and a session cap rescued all 9 established traps.',
   },
   {

@@ -6,7 +6,7 @@
  * first, then the manuscripts from src/data/home.ts with their stage.
  * Layout comes from `.paper-list` in src/styles/global.css.
  */
-import { ARXIV_TRAP, REPO_TRAP } from '../data/site';
+import { ARXIV_THRASHING, ARXIV_THRASHING_ID, ARXIV_THRASHING_PDF, ARXIV_TRAP, REPO_TRAP } from '../data/site';
 import { MANUSCRIPTS } from '../data/home';
 
 const TRAP_PDF = 'https://arxiv.org/pdf/2611.08902';
@@ -20,6 +20,20 @@ const coauthors = (authors: string) => {
 
 <div class="paper-list">
   <hr />
+  <div class="paper-row">
+    <div class="venue"><p>arXiv 2026</p></div>
+    <div class="paper">
+      <p>
+        Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving
+        {ARXIV_THRASHING && <a href={ARXIV_THRASHING}><sup>[Paper]</sup></a>}
+        {ARXIV_THRASHING_PDF && <a href={ARXIV_THRASHING_PDF}><sup>[PDF]</sup></a>}
+        <a href="/research/prefix-cache-thrashing"><sup>[Project]</sup></a>
+        <br />
+        <b>Akshat Valse</b>, Mahdi Samani and Ali Jannesari
+        {!ARXIV_THRASHING_ID && <span class="status"><span class="sep" aria-hidden="true">· </span>Submitted to arXiv, Dec. 2026</span>}
+      </p>
+    </div>
+  </div>
   <div class="paper-row">
     <div class="venue"><p>arXiv 2026</p></div>
     <div class="paper">

@@ -8,7 +8,7 @@
  * <slug>-r<OG_REV>.png). Bump it whenever the cards are regenerated: Cloudflare
  * and the social sites cache /og/* by URL for days, so a changed card needs a new name.
  */
-export const OG_REV = 3;
+export const OG_REV = 4;
 
 export const PROFILE = {
   name: 'Akshat Valse',
@@ -25,6 +25,11 @@ export const PROFILE = {
   cvPdf: '/akshat-valse-cv-2026-12.pdf',
   portrait: { src: '/img/portrait-960.webp', srcSmall: '/img/portrait-480.webp', width: 960, height: 1200 },
 } as const;
+
+/** Set to the assigned ID (e.g. '2612.xxxxx') once arXiv announces submit/8548871. */
+export const ARXIV_THRASHING_ID = '';
+export const ARXIV_THRASHING = ARXIV_THRASHING_ID ? `https://arxiv.org/abs/${ARXIV_THRASHING_ID}` : '';
+export const ARXIV_THRASHING_PDF = ARXIV_THRASHING_ID ? `https://arxiv.org/pdf/${ARXIV_THRASHING_ID}` : '';
 
 export const ARXIV_TRAP = 'https://arxiv.org/abs/2611.08902';
 export const REPO_TRAP = 'https://github.com/AkshatValse/surviving-llm-stampede';

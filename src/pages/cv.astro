@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/clarity/Icon.astro';
-import { PROFILE } from '../data/site';
+import { PROFILE, ARXIV_THRASHING, ARXIV_THRASHING_ID } from '../data/site';
 import { bySlug } from '../data/projects';
 
 /**
@@ -90,10 +90,20 @@ const manuscripts = [
 
 const preprints = [
   {
+    title: 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving',
+    meta: ARXIV_THRASHING_ID
+      ? `With M. Samani and A. Jannesari. arXiv:${ARXIV_THRASHING_ID}, December 2026.`
+      : 'With M. Samani and A. Jannesari. Submitted to arXiv, December 2026.',
+    href: ARXIV_THRASHING,
+    code: '',
+    project: '/research/prefix-cache-thrashing',
+  },
+  {
     title: 'Inside the Trap: A Renewal Law for Prefix-Cache Collapse in LLM Agent Serving',
     meta: 'With A. Jannesari. arXiv:2611.08902, November 2026.',
     href: 'https://arxiv.org/abs/2611.08902',
     code: 'https://github.com/AkshatValse/surviving-llm-stampede',
+    project: '/research/inside-the-trap',
   },
 ];
 
@@ -186,7 +196,7 @@ const skills = [
 /** Project page for each entry of `research`, in its order. The page shows them in two sections: research
  * experience (the three current projects, then earlier research by its dates) and course projects. Each entry shows the project's status line from src/data/projects.ts, the wording
  * used on the home page and Research. */
-const projectSlugs = ['inside-the-trap', 'langevin', 'neural-pde-stability', 'agent-reliability', 'online-calibration', 'large-deviations'];
+const projectSlugs = ['prefix-cache-thrashing', 'langevin', 'neural-pde-stability', 'agent-reliability', 'online-calibration', 'large-deviations'];
 const entries = research.map((r, i) => ({ ...r, p: bySlug(projectSlugs[i]) }));
 const mainResearch = entries.filter((e) => e.p.group !== 'course');
 const courseProjects = entries.filter((e) => e.p.group === 'course');
@@ -241,9 +251,9 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
             <div class="entry-head"><b>{p.title}</b></div>
             <p class="meta">{p.meta}</p>
             <p class="cv-links">
-              <a href={p.href} class="button icon">Paper <Icon name="paper" /></a>
-              <a href={p.code} class="button icon">Code, data, registrations <Icon name="code" /></a>
-              <a href="/research/inside-the-trap" class="button icon">Project page <Icon name="arrow" /></a>
+              {p.href && <a href={p.href} class="button icon">Paper <Icon name="paper" /></a>}
+              {p.code && <a href={p.code} class="button icon">Code, data, registrations <Icon name="code" /></a>}
+              <a href={p.project} class="button icon">Project page <Icon name="arrow" /></a>
             </p>
           </div>
         ))}

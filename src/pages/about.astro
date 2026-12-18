@@ -11,7 +11,7 @@
  */
 import Base from '../layouts/Base.astro';
 import { PROJECTS, bySlug } from '../data/projects';
-import { PROFILE, ARXIV_TRAP } from '../data/site';
+import { PROFILE, ARXIV_THRASHING, ARXIV_THRASHING_ID, ARXIV_TRAP } from '../data/site';
 import { NEWS, AWARDS } from '../data/home';
 
 const title = 'About · Akshat Valse';
@@ -35,8 +35,14 @@ const THEMES: { name: string; items: { slug: string; html: string }[] }[] = [
     name: 'Current work',
     items: [
       {
+        slug: 'prefix-cache-thrashing',
+        html: ARXIV_THRASHING_ID
+          ? `, our December 2026 preprint with Mahdi Samani and Ali Jannesari in the <a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a> (<a href="${ARXIV_THRASHING}">arXiv:${ARXIV_THRASHING_ID}</a>), proves that FCFS/LRU stability equals all-miss capacity, quantifies multi-GPU and four-replica escape cascades, and certifies pool-sized session admission control.`
+          : ', our December 2026 preprint with Mahdi Samani and Ali Jannesari in the <a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a> (submitted to arXiv), proves that FCFS/LRU stability equals all-miss capacity, quantifies multi-GPU and four-replica escape cascades, and certifies pool-sized session admission control.',
+      },
+      {
         slug: 'inside-the-trap',
-        html: `, my preprint with Ali Jannesari in the <a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a> (<a href="${ARXIV_TRAP}">arXiv:2611.08902</a>), explains why a burst of agent traffic can leave an LLM serving engine stuck at a load it handled before, and how a session cap gets it out. An extended paper is in preparation for submission.`,
+        html: `, our companion preprint with Ali Jannesari (<a href="${ARXIV_TRAP}">arXiv:2611.08902</a>), derives the exact fluid renewal law for the trapped state and demonstrates session-cap recovery on real engines.`,
       },
       {
         slug: 'langevin',
@@ -109,8 +115,9 @@ const themes = THEMES.map((t) => ({ ...t, items: t.items.map((i) => ({ p: bySlug
       <div class="about-body">
         <p>
           My research uses probability and numerical analysis to study how machine learning systems
-          behave. I am working on three projects with faculty in Computer Science and Mathematics at Iowa
-          State. Earlier research and two Fall 2026 course projects follow the current work.
+          behave, spanning prefix-cached LLM serving, Langevin sampling, and neural PDE stability
+          with faculty in Computer Science and Mathematics at Iowa State. Earlier research and two
+          Fall 2026 course projects follow the current work.
         </p>
         <ul>
           {themes.map((t) => (

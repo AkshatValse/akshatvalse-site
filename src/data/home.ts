@@ -4,11 +4,18 @@
  * spring 2027 Dean's award, Dec. 2026), and dates are the ones stated there.
  * Items dated only by year are not news. NEWS and AWARDS entries are HTML.
  */
+import { ARXIV_THRASHING_ID, ARXIV_THRASHING } from './site';
+
 const SWAPP = '<a href="https://swapp.cs.iastate.edu/">SwAPP Lab</a>';
 const LAS_2026 = 'https://news.las.iastate.edu/2026/07/20/las-undergraduate-students-propel-research-projects-forward/';
 
+const thrashingLink = ARXIV_THRASHING_ID
+  ? `, <a href="${ARXIV_THRASHING}">arXiv:${ARXIV_THRASHING_ID}</a>`
+  : ' (arXiv submission)';
+
 export const NEWS: { date: string; html: string }[] = [
-  { date: 'Dec. 2026', html: 'Finished two Fall 2026 course projects; what each built and found is on its page: <a href="/research/agent-reliability">agent reliability</a> (COMS 6720) and <a href="/research/online-calibration">early-feedback calibration of volatility forecasts</a> (COMS 6730).' },
+  { date: 'Dec. 2026', html: `New preprint with Mahdi Samani and Ali Jannesari (${SWAPP}): <a href="/research/prefix-cache-thrashing"><em>Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving</em></a>${thrashingLink}.` },
+  { date: 'Dec. 2026', html: 'Finished two Fall 2026 course projects; what each built and found is on its page: <a href="/research/agent-reliability">agent reliability</a> (COMS 6720) and <a href="/research/online-calibration">early-feedback calibration of volatility forecasts</a> (COMS 6730, code now public).' },
   { date: 'Dec. 2026', html: `Received the LAS Dean's High Impact Award for Undergraduate Research for spring 2027, for my work with Ali Jannesari in the ${SWAPP} on <a href="/research/inside-the-trap">prefix-cache collapse in LLM agent serving</a>.` },
   { date: 'Nov. 2026', html: `Preprint with Ali Jannesari (${SWAPP}) posted: <a href="/research/inside-the-trap"><em>Inside the Trap: A Renewal Law for Prefix-Cache Collapse in LLM Agent Serving</em></a>, <a href="https://arxiv.org/abs/2611.08902">arXiv:2611.08902</a>. The code, all real-engine data and every registration are public.` },
   { date: 'Fall 2026', html: 'Taking four PhD-level (6000-series) courses: measure-theoretic probability (STAT 6541) and advanced topics in machine learning (COMS 6730), artificial intelligence (COMS 6720) and high-performance computing (COMS 6250).' },
