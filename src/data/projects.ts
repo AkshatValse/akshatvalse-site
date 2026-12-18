@@ -56,7 +56,7 @@ const DATA: ProjectData[] = [
     subtitle: 'Stability Limits and Admission Control in LLM Agent Serving',
     badge: 'Preprint',
     art: '/research/prefix-cache-thrashing/cover-art.svg',
-    artAlt: 'Seven broad ribbons in blues, violets and lilac run down from the top of the frame. Across the middle they are torn into a tangle of short wavy slivers in coral, peach, pink and cream, and below it seven broad ribbons form again and run on to the bottom.',
+    artAlt: 'Ten rounded horizontal bars enter from the left on a pale background, navy deepening through violet to blue. Each one breaks off, the upper bars sooner than the lower, into shorter dashes and then shrinking dots that warm from lilac and pink to coral and peach toward the right edge.',
     title: 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving',
     short: 'Prefix-Cache Thrashing',
     advisor: 'Ali Jannesari',

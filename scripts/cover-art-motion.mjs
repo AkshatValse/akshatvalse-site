@@ -32,7 +32,7 @@ const breath = (name, prop, from, to) =>
 const rot = (d) => `rotate(${d}deg)`;
 
 const CSS = {
-  // Residency: the whole sheet of ribbons breathes very slightly about its middle.
+  // Residency: the dashes and dots breathe very slightly; the held bars stay put.
   'prefix-cache-thrashing': ({ x, y }) =>
     `.m{transform-origin:${x}px ${y}px;animation:m 14s infinite}` + breath('m', 'transform', 'scale(1)', 'scale(1.018)'),
   // The whirl turns about its eye, one full turn in three minutes.
