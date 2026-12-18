@@ -1,125 +1,101 @@
-// Cover art for /research/prefix-cache-thrashing (MTAN theme): "The ripple".
-// Run from the site root:  node scripts/cover-art/prefix-cache-thrashing.mjs [out.svg]
-// Writes public/research/prefix-cache-thrashing/cover-art.svg by default (path resolved from this file).
-// Node built-ins only, no randomness: running it twice gives byte-identical output.
+// Cover art for /research/prefix-cache-thrashing (Kaleido theme): "Seven fit". 1200 x 1600, full bleed.
+// Usage: node scripts/cover-art/prefix-cache-thrashing.mjs [out.svg]
+// Default output: public/research/prefix-cache-thrashing/cover-art.svg (resolved from this file's folder).
+// Node built-ins only and no randomness: two runs give byte-identical output.
 //
-// Idea (public, from the project page): sessions share a finite pool of cached prefixes. Held to
-// the pool's size, the system stays calm; past it, sessions evict one another and the disturbance
-// grows without bound. The emblem is a loose metaphor: a set of concentric bands around a navy
-// core. The inner bands are perfect circles, cool and still (navy, blue, violet); further out the
-// rims begin to ripple, the ripples swell and twist ring after ring, and the colour warms through
-// lilac and pink to peach as the order gives way. It is an art shape, not data: no number or
-// curve from the paper is drawn, and the cap is only implied by where the calm circles end.
-//
-// Sibling of Inside the Trap (same cool-to-warm ramp, same lit-from-one-corner bands) and of
-// Langevin (nested contours), but the figure is a ring, and the story runs outward.
+// Public idea (project page): agent sessions share one finite prefix cache. While the sessions in
+// service fit in it, their prefixes stay cached; let in more and they evict one another. An
+// admission cap sized to the pool holds the rest at the door. The emblem is a round pool packed
+// exactly full by seven discs, with the surge queued along its rim. It shows no result or number
+// from the paper beyond the idea that the pool has a size.
 
 import { writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { motionStyle } from '../cover-art-motion.mjs';
 
-// ---- CANVAS + PALETTE (MTAN family: Kaleido pastels with the deep navy accent) ----
 const W = 1200, H = 1600;
+const CX = 600, CY = 690;
+
+// ---- palette (Kaleido + its optional deep accents) ----
 const P = {
-  sky: '#9bd4e5', blue: '#5fa9d4', pink: '#f8c7d8', lilac: '#e1c4f4',
-  cream: '#fff4d6', navy: '#0f2540', white: '#ffffff', coral: '#f08b95',
-  peach: '#f4b798', apricot: '#f7ca9d', violet: '#9180e8',
+  sky: '#9bd4e5', blue: '#5fa9d4', pink: '#f8c7d8', lilac: '#e1c4f4', cream: '#fff4d6',
+  butter: '#fceabb', navy: '#0f2540', white: '#ffffff',
+  coral: '#f08b95', peach: '#f4b798', apricot: '#f7ca9d', violet: '#9180e8',
+};
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+// A palette colour mixed toward white or navy in 10% steps.
+const tint = (c, toward, steps) => {
+  const a = rgb(c), b = rgb(toward === 'navy' ? P.navy : P.white), k = steps / 10;
+  return hex(a.map((v, i) => v + (b[i] - v) * k));
 };
 
-const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const rgb2hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-const mix = (a, b, k) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((v, i) => v + (B[i] - v) * k)); };
 const f = (n) => String(Math.round(n * 10) / 10);
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const TAU = Math.PI * 2;
+// Angle phi runs clockwise from 12 o'clock.
+const pt = (r, phi) => [CX + r * Math.sin(phi), CY - r * Math.cos(phi)];
 
-// ---- CONFIG ----
-const CFG = {
-  c: { x: 600, y: 830 },     // centre of the figure (px)
-  core: 92,                  // navy core radius (px)
-  step: 64,                  // radial width of one band (px)
-  calm: 2,                   // bands that are still perfect circles
-  growth: 0.075,            // ripple amplitude (fraction of radius) added per band after the calm ones
-  maxAmp: 0.85,              // cap on that amplitude
-  turn: 0.7,                // phase twist per band (rad): the ripples spiral outward
-  harmonics: [[3, 1.0, 0.0], [5, 0.7, 1.9], [8, 0.55, 4.1], [11, 0.4, 2.6]],   // [lobes, weight, phase]
-  ramp: [
-    [0.00, mix(P.blue, P.navy, 0.35)], [0.12, P.blue], [0.28, P.violet], [0.44, P.lilac],
-    [0.60, P.pink], [0.76, P.coral], [0.90, P.peach], [1.00, P.apricot],
+// ---- the picture ----
+// POOL is the cache: a pale disc. Seven equal discs pack it exactly (one in the middle, six round
+// it), so there is visibly no room for an eighth. The surge is a row of the same discs in warm
+// colours, held outside along the lower rim and running off both edges of the frame.
+const LOOK = {
+  bg: [[0, P.cream], [0.5, tint(P.apricot, 'white', 4)], [1, P.pink]],  // vertical, top to bottom
+  pool: { r: 430, fill: [P.white, tint(P.lilac, 'white', 6)] },
+  disc: 128,          // radius of every disc, inside and out
+  gap: 14,            // air between neighbouring discs, and between a disc and the rim
+  // Inside, clockwise from 12 o'clock, then the centre. Each disc: [light, deep], lit from the upper left.
+  held: [
+    [tint(P.sky, 'white', 3), P.blue],
+    [P.sky, tint(P.blue, 'navy', 2)],
+    [P.blue, tint(P.violet, 'navy', 2)],
+    [tint(P.violet, 'white', 2), tint(P.violet, 'navy', 4)],
+    [tint(P.violet, 'white', 4), P.violet],
+    [tint(P.lilac, 'white', 1), tint(P.violet, 'white', 1)],
+  ],
+  centre: [tint(P.navy, 'white', 3), P.navy],
+  // Outside, left to right along the lower rim: deepest at the door, paling toward the edges.
+  queue: [
+    [tint(P.apricot, 'white', 3), P.apricot], [P.apricot, P.peach], [P.peach, tint(P.coral, 'white', 2)],
+    [tint(P.coral, 'white', 3), P.coral],
+    [P.peach, tint(P.coral, 'white', 2)], [P.apricot, P.peach], [tint(P.apricot, 'white', 3), P.apricot],
   ],
 };
 
-const rampAt = (t) => {
-  const s = CFG.ramp;
-  if (t <= s[0][0]) return s[0][1];
-  for (let i = 1; i < s.length; i++) {
-    if (t <= s[i][0]) return mix(s[i - 1][1], s[i][1], (t - s[i - 1][0]) / (s[i][0] - s[i - 1][0]));
-  }
-  return s[s.length - 1][1];
-};
-
-// ---- GEOMETRY ----
-const { c } = CFG;
-// Band k has width step * (1 + amp_k * wave), so rim k is rim k-1 plus that width: the rims
-// can never cross, and the ripples add up outward as the bands thicken and thin in turn.
-const NS = 144;
-const widthAt = (k, th) => {
-  const amp = Math.min(CFG.maxAmp, Math.max(0, k - CFG.calm + 1) * CFG.growth);
-  let w = 0;
-  for (const [m, a, ph] of CFG.harmonics) w += a * Math.sin(m * th + ph + k * CFG.turn);
-  return CFG.step * Math.max(0.18, 1 + amp * w / 1.6);
-};
-const radii = [];                       // radii[k][i]: rim k at sample i
-for (let k = 0, prev = new Array(NS).fill(CFG.core); k < 40; k++) {
-  prev = prev.map((r, i) => r + widthAt(k, (i / NS) * 2 * Math.PI));
-  radii.push(prev);
-}
-// A closed smooth curve through N samples (Catmull-Rom -> cubic Bezier).
-function rim(k) {
-  const N = NS, pts = [];
-  for (let i = 0; i < N; i++) {
-    const th = (i / N) * 2 * Math.PI, r = radii[k][i];
-    pts.push([c.x + r * Math.cos(th), c.y + r * Math.sin(th)]);
-  }
-  let d = `M${f(pts[0][0])},${f(pts[0][1])}`;
-  for (let i = 0; i < N; i++) {
-    const p0 = pts[(i + N - 1) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
-    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)},${f(p1[1] + (p2[1] - p0[1]) / 6)} ` +
-      `${f(p2[0] - (p3[0] - p1[0]) / 6)},${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])},${f(p2[1])}`;
-  }
-  return d + 'Z';
+const defs = [];
+const body = [];
+const stops = (list) => list.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
+let gid = 0;
+// A disc lit from the upper left: a diagonal gradient from its light to its deep colour.
+function disc([x, y], r, [light, deep], prefix) {
+  const id = `${prefix}${gid++}`, k = r * 0.72;
+  defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(x - k)}" y1="${f(y - k)}" x2="${f(x + k)}" y2="${f(y + k)}">${stops([[0, light], [1, deep]])}</linearGradient>`);
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="url(#${id})"/>`;
 }
 
-const far = Math.hypot(Math.max(c.x, W - c.x), Math.max(c.y, H - c.y));
-let K = 0;
-while (Math.min(...radii[K]) < far * 1.05) K++;
-K += 1;
+// Background and the pool.
+defs.push(`<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">${stops(LOOK.bg)}</linearGradient>`);
+defs.push(`<linearGradient id="pool" x1="0" y1="0" x2="0" y2="1">${stops([[0, LOOK.pool.fill[0]], [1, LOOK.pool.fill[1]]])}</linearGradient>`);
+body.push(`<rect width="${W}" height="${H}" fill="url(#bg)"/>`);
+body.push(`<circle cx="${CX}" cy="${CY}" r="${LOOK.pool.r}" fill="url(#pool)"/>`);
 
-// ---- SVG ----
-let defs = '', bands = '';
-for (let k = K - 1; k >= 0; k--) {
-  const t = clamp01(k / (K - 2));
-  const col = rampAt(t), lit = mix(rampAt(t + 0.1), P.white, 0.12);
-  const R = CFG.core + (k + 1) * CFG.step;
-  // each band is lit from the upper left and takes its colour toward the lower right
-  defs += `<linearGradient id="r${k}" gradientUnits="userSpaceOnUse" x1="${f(c.x - R * 0.75)}" y1="${f(c.y - R * 0.75)}" x2="${f(c.x + R * 0.75)}" y2="${f(c.y + R * 0.75)}">` +
-    `<stop offset="0" stop-color="${lit}"/><stop offset="1" stop-color="${col}"/></linearGradient>\n`;
-  bands += `<path d="${rim(k)}" fill="url(#r${k})"/>\n`;
-}
+// The seven in the pool.
+const R = LOOK.disc, RING = 2 * R + LOOK.gap;
+LOOK.held.forEach((c, i) => body.push(disc(pt(RING, (i / 6) * TAU), R, c, 'h')));
+body.push(disc([CX, CY], R, LOOK.centre, 'h'));
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-${motionStyle('prefix-cache-thrashing', c)}
-<defs>
-<linearGradient id="ground" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">
-<stop offset="0" stop-color="${P.cream}"/><stop offset="1" stop-color="${P.apricot}"/></linearGradient>
-${defs}</defs>
-<rect width="${W}" height="${H}" fill="url(#ground)"/>
-<g class="m">
-${bands}<circle cx="${c.x}" cy="${c.y}" r="${CFG.core}" fill="${P.navy}"/>
-</g>
-</svg>
-`;
+// The surge outside: the same discs on a wider circle about the pool, centred on 6 o'clock.
+const OUT = LOOK.pool.r + LOOK.gap * 2 + R;
+const STEP = 2 * Math.asin((2 * R + LOOK.gap) / (2 * OUT));
+const n = LOOK.queue.length;
+body.push('<g class="m">');
+LOOK.queue.forEach((c, i) => body.push(disc(pt(OUT, Math.PI + (i - (n - 1) / 2) * -STEP), R, c, 'q')));
+body.push('</g>');
 
-const dest = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '../../public/research/prefix-cache-thrashing/cover-art.svg');
-writeFileSync(dest, svg);
-console.log('wrote', dest, svg.length, 'bytes,', K, 'bands');
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${motionStyle('prefix-cache-thrashing', { x: CX, y: CY })}<defs>${defs.join('')}</defs>${body.join('')}</svg>\n`;
+
+const here = dirname(fileURLToPath(import.meta.url));
+const out = process.argv[2] ?? resolve(here, '../../public/research/prefix-cache-thrashing/cover-art.svg');
+writeFileSync(out, svg);
+console.log('wrote', out, svg.length, 'bytes');

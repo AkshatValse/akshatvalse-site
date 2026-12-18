@@ -56,7 +56,7 @@ const DATA: ProjectData[] = [
     subtitle: 'Stability Limits and Admission Control in LLM Agent Serving',
     badge: 'Preprint',
     art: '/research/prefix-cache-thrashing/cover-art.svg',
-    artAlt: 'Concentric bands around a small navy core: the inner blue and violet rings are perfect circles, and further out the rims ripple more and more, warming through lilac and pink to peach at the edges.',
+    artAlt: 'A pale round pool on a cream-to-pink background, packed exactly full by seven equal discs in blues and violets around a navy one. More discs of the same size, in coral and peach, wait in a row along its lower rim and run off both edges.',
     title: 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving',
     short: 'Prefix-Cache Thrashing',
     advisor: 'Ali Jannesari',
