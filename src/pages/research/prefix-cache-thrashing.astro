@@ -3,10 +3,9 @@
  * Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent
  * Serving (Akshat Valse, Mahdi Samani, Ali Jannesari; arXiv preprint Dec. 2026).
  *
- * Every number, theorem statement, and table row on this page is taken directly
- * from the submitted arXiv preprint PDF (submit/8548871). Flipping
- * ARXIV_THRASHING_ID in src/data/site.ts populates the live arXiv abstract/PDF
- * links, Google Scholar meta tags, and BibTeX eprint field automatically.
+ * Numbers, theorem statements, and table rows on this page follow the arXiv
+ * preprint (arXiv:2612.29390v2). ARXIV_THRASHING_ID in src/data/site.ts drives
+ * the arXiv abstract/PDF links, Google Scholar meta tags, and BibTeX eprint field.
  */
 import ProjectLayout from '../../layouts/ProjectLayout.astro';
 import Container from '../../components/clarity/Container.astro';
@@ -18,13 +17,13 @@ import {
   ARXIV_THRASHING_ID,
   ARXIV_THRASHING_PDF,
   ARXIV_TRAP,
-  REPO_TRAP,
+  REPO_THRASHING,
 } from '../../data/site';
 
 const TITLE = 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving';
 const A = '/research/prefix-cache-thrashing';
 
-/** Resolved abstract verbatim from the submitted arXiv preprint (Dec. 2026). */
+/** Abstract of the arXiv preprint (v2, Dec. 2026), with its numbers written out. */
 const ABSTRACT =
   'Multi-turn LLM agents resend growing contexts each turn, relying on GPU prefix caches to bypass ' +
   'redundant prefill compute. Above an engine\'s cache-disabled (all-miss) throughput, steady-state ' +
@@ -42,18 +41,19 @@ const ABSTRACT =
   'concurrent sessions prevented thrashing via lossless queuing (30 of 30 runs) or shedding, and a ' +
   'mid-overload pausing cap restored hits (9 of 9 on A100; 7 of 7 valid runs of 8 and 8 of 8 on ' +
   'A40; 4 of 4 on TP4 32B), while shedding and parking achieved higher on-time goodput. Under ' +
-  'processor sharing in the model, a pool-sized non-pausing cap n* eliminates collapse at all rates ' +
+  'processor sharing in the model, a pool-sized non-pausing cap n* rules out a permanent trap at all rates ' +
   'and stabilizes queues below a closed-form rate (keeping hits at 1.15 times the all-miss rate and ' +
   'bounding queues in 2 of 4 A100 and 8 of 8 A40 runs). Across four A100 replicas, load-aware ' +
   'escape routing cascaded a 400-session surge to all 4 of 4 replicas (3 of 3), inflating median ' +
   'latency 13.7x and uncached prefill 7.8x over per-replica caps that kept hits cluster-wide (3 of ' +
-  '3); in our R-replica model, pooled per-replica n* gating eliminates collapse at every rate.';
+  '3); in our R-replica processor-sharing model, pooled per-replica n* gating rules out a permanent ' +
+  'trap at every rate.';
 
 const BUTTONS = [
   ...(ARXIV_THRASHING ? [{ label: 'Paper', href: ARXIV_THRASHING, icon: 'paper' as const }] : []),
   ...(ARXIV_THRASHING_PDF ? [{ label: 'PDF', href: ARXIV_THRASHING_PDF, icon: 'pdf' as const }] : []),
   { label: 'Earlier preprint', href: '/research/inside-the-trap', icon: 'arrow' as const },
-  { label: 'Companion code', href: REPO_TRAP, icon: 'github' as const },
+  { label: 'Code', href: REPO_THRASHING, icon: 'github' as const },
 ];
 
 const BIBTEX = ARXIV_THRASHING_ID
@@ -63,7 +63,7 @@ const BIBTEX = ARXIV_THRASHING_ID
   year          = {2026},
   eprint        = {${ARXIV_THRASHING_ID}},
   archivePrefix = {arXiv},
-  primaryClass  = {cs.DC},
+  primaryClass  = {cs.LG},
   url           = {https://arxiv.org/abs/${ARXIV_THRASHING_ID}}
 }`
   : `@misc{valse2026thrashing,
@@ -88,9 +88,9 @@ const SUMMARY_ROWS = [
     scope: 'Asymptotic (no onset-time bound); preemption bound holds for first admissions in keep mode without modeling decode memory growth.',
   },
   {
-    result: 'Post-surge recovery occurs below all-miss capacity with linear drain law V_psi(0) / (1 - rho)',
+    result: 'Post-surge recovery occurs below all-miss capacity; in the model the first follow-up hit arrives after about V_psi(0) / (1 - rho)',
     evidence: 'Hits restored in all synthetic SGLang cuts <=0.80 lambda_ref, 4 of 4 on vLLM, 1 of 5 on replay; fine boundary [0.9709, 1.0371] lambda_ref (point 1.0055) vs. 1.019 from deep-queue speed.',
-    scope: 'Localized at 300k tokens (native and A40 200k unresolved); drain law assumes turn-blind rule and conditional geometric cut turns.',
+    scope: 'Localized at 300k tokens (native and A40 200k unresolved); the first-hit bound is asymptotic (vacuous at calibrated depths), assumes a turn-blind server and conditional geometric cut turns, and bounds neither drain time nor hit persistence.',
   },
   {
     result: 'Session concurrency bounds prevent thrashing, and mid-overload pausing caps recover collapsed engines',
@@ -98,14 +98,14 @@ const SUMMARY_ROWS = [
     scope: 'Lossless capping trades rejections for gate queuing; shedding and parking achieve higher on-time goodput at 1.65 lambda_ref.',
   },
   {
-    result: 'Pool-sized non-pausing caps n*, shedding, and pausing rescue eliminate collapse in the model',
+    result: 'Pool-sized non-pausing caps n*, shedding, and pausing rescue rule out a permanent trap in the model',
     evidence: 'Theorem 2, Proposition 3, and Table 4 certify n* across 150k-955,757 token pools; tested post-surge at 1.15 lambda_ref, n* = 7 kept hits in 4 of 4 A100 and bounded queues in 2 of 4 A100 and 8 of 8 A40 runs.',
     scope: 'Zero-collapse and auto-release proofs assume processor sharing; caps require tool-time sizing since cap n serves at most n / (D + W_h).',
   },
   {
     result: 'Load-aware escape routing cascades collapse across replicas; per-replica and R-replica n* gates contain it',
     evidence: '4-replica escape cascaded a 400-session surge across 4 of 4 A100s (3 of 3, 13.7x latency, 7.8x prefill) vs. per-replica cap 32 keeping hits cluster-wide (3 of 3); R-replica Theorems H.5-H.6.',
-    scope: 'Four homogeneous A100 replicas without shared prefixes; mixed-traffic cap 32 lies outside Theorem H.6.',
+    scope: 'Four homogeneous A100 replicas without shared prefixes; the theory covers load-oblivious routing only, so the escape cascade and mixed-traffic cap 32 are empirical results outside it.',
   },
 ];
 
@@ -188,8 +188,8 @@ const CERT_ROWS = [
       32B engines, 4-replica A100 clusters, and 11 admission/KV-cache controllers. Our central result
       is an exact stability limit: under greedy FCFS scheduling and LRU eviction, prefix hits cannot
       raise the stability threshold above an engine's cache-disabled (<em>all-miss</em>) capacity.
-      Bounding session concurrency breaks the eviction feedback loop, eliminating thrashing on both
-      single GPUs and multi-replica clusters.
+      Bounding session concurrency breaks the eviction feedback loop: in our tests it prevented
+      thrashing on single GPUs and on a four-replica cluster.
     </p>
   </Container>
 
@@ -296,12 +296,14 @@ const CERT_ROWS = [
       <b>Theorem 1 (All-miss stability boundary).</b> Under greedy FCFS admission and LRU eviction
       with total busy speed <Tex src={String.raw`\mu_*`} />, the stability boundary equals
       <Tex src={String.raw`\lambda_c`} /> regardless of how cheap cache hits are: for
-      <Tex src={String.raw`\lambda < \lambda_c`} /> the system returns to the high-hit regime from
-      any finite surge, whereas for <Tex src={String.raw`\lambda > \lambda_c`} /> there is a positive
-      probability (and certainty once a sufficient backlog forms) that follow-up hits eventually
-      cease permanently and queues grow linearly. When arrivals are cut below
-      <Tex src={String.raw`\lambda_c`} />, the first-order drain time follows
-      <Tex src={String.raw`\mathbb{E}[\tau_{\mathrm{hit}}] = \frac{V_\psi(0)}{1 - \rho}(1 + o(1))`} />.
+      <Tex src={String.raw`\lambda < \lambda_c`} /> follow-ups hit, whereas for
+      <Tex src={String.raw`\lambda > \lambda_c`} /> follow-up hits eventually cease and queues grow
+      linearly. The theorem is asymptotic and gives no onset time. When arrivals are cut to a load
+      <Tex src={String.raw`\rho < 1`} /> of all-miss capacity, the expected time to the first
+      follow-up hit satisfies
+      <Tex src={String.raw`\mathbb{E}[\tau_{\mathrm{hit}}] = \frac{V_\psi(0)}{1 - \rho}(1 + o(1))`} />
+      for deep backlogs. This is a first-hit time in the model, not a bound on drain time or on how
+      long hits then persist.
     </p>
   </Container>
 
@@ -378,12 +380,14 @@ const CERT_ROWS = [
     <p class="text">
       <b>Theorem 2 (Pool-sized lossless session cap).</b> In the calibrated processor-sharing model,
       a non-pausing session cap <Tex src={String.raw`n^*`} /> sized so active contexts fit inside
-      the KV pool eliminates thrashing at <em>every</em> arrival rate and keeps the gate queue
+      the KV pool rules out a permanent trap at <em>every</em> arrival rate and keeps the gate queue
       stable below a closed-form certified rate <Tex src={String.raw`\lambda_B(n^*)`} /> (with an
       analogous universal bound across all unit-rate work-conserving servers). <b>Proposition 3</b>
       proves that engaging a between-turn pausing cap from any surged state brings concurrency down
-      to <Tex src={String.raw`\le n^*`} /> in finite mean time and auto-releases once queues drain
-      below <Tex src={String.raw`\lambda_B(n)`} />.
+      to <Tex src={String.raw`\le n^*`} /> in finite mean time and, at arrival rates below
+      <Tex src={String.raw`\lambda_B(n)`} />, auto-releases in finite mean time. The constants in
+      that bound are far above engine time scales, so it supports the measured recoveries only
+      qualitatively.
     </p>
     <div class="table-wrapper">
       <table>
@@ -437,13 +441,15 @@ const CERT_ROWS = [
       Pairing escape routing with per-replica session caps (cap 32) kept cache hits high across the
       entire cluster (3 of 3) at <b>18.7 s</b> median latency, <b>0.34 s</b> TTFT,
       <b>24.9 ms/tok</b> TPOT, 0% unfinished sessions, and 991 uncached tokens/req: <b>13.7x</b>
-      faster with <b>7.8x</b> less uncached prefill than uncapped escape, and <b>2.7x</b> faster
-      than a single global cap of 128. On four-GPU TP4 Qwen2.5-32B at
+      faster with <b>7.8x</b> less uncached prefill than uncapped escape. A single global cap of
+      128 fared far worse in its one run: its gate left 74% of the sessions arriving in the
+      measurement window unadmitted. On four-GPU TP4 Qwen2.5-32B at
       <Tex src={String.raw`1.50\,\lambda_{\mathrm{ref}}`} />, mid-overload pausing cap 18 rescued
       <b>4 of 4</b> runs, auto-releasing at 4,810-5,320 s and restoring 0.17 s TTFT and 24.9 ms/tok
-      TPOT while cutting uncached prefill 12.0x. In the <Tex src={String.raw`R`} />-replica model,
-      pooled per-replica <Tex src={String.raw`n^*`} /> gating eliminates collapse at every rate and
-      stabilizes below <Tex src={String.raw`R\,\lambda_B(n^*)`} />.
+      TPOT while cutting uncached prefill 12.0x. In the <Tex src={String.raw`R`} />-replica
+      processor-sharing model, pooled per-replica <Tex src={String.raw`n^*`} /> gating rules out a
+      permanent trap at every rate and stabilizes below <Tex src={String.raw`R\,\lambda_B(n^*)`} />.
+      That theory covers load-oblivious routing; the escape cascade itself is an empirical result.
     </p>
   </Container>
 
@@ -476,6 +482,7 @@ const CERT_ROWS = [
       <li><p class="text"><b>Threshold localization:</b> the fine recovery boundary is localized at 300k tokens on A100; native-pool and A40 200k boundaries remain wider.</p></li>
       <li><p class="text"><b>Queuing vs. goodput:</b> lossless capping rejects zero sessions, so under heavy overload (<Tex src={String.raw`1.65\,\lambda_{\mathrm{ref}}`} />) shedding or parking achieves higher on-time goodput.</p></li>
       <li><p class="text"><b>Workload and tool-time sizing:</b> because a cap of <Tex src={String.raw`n`} /> serves at most <Tex src={String.raw`n / (D + W_h)`} /> sessions per unit time, static caps must be sized to tool dwell time <Tex src={String.raw`D`} /> and KV pool capacity <Tex src={String.raw`M`} />.</p></li>
+      <li><p class="text"><b>Simulation:</b> the diurnal-trace study in the appendix runs on a simulator, which missed 24 of 54 engine predictions made in advance; those results describe the model, not an engine.</p></li>
     </ul>
   </Container>
 

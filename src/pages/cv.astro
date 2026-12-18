@@ -95,7 +95,7 @@ const preprints = [
       ? `With M. Samani and A. Jannesari. arXiv:${ARXIV_THRASHING_ID}, December 2026.`
       : 'With M. Samani and A. Jannesari. Submitted to arXiv, December 2026.',
     href: ARXIV_THRASHING,
-    code: '',
+    code: 'https://github.com/AkshatValse/prefix-cache-thrashing',
     project: '/research/prefix-cache-thrashing',
   },
   {
@@ -252,7 +252,7 @@ const courseProjects = entries.filter((e) => e.p.group === 'course');
             <p class="meta">{p.meta}</p>
             <p class="cv-links">
               {p.href && <a href={p.href} class="button icon">Paper <Icon name="paper" /></a>}
-              {p.code && <a href={p.code} class="button icon">Code, data, registrations <Icon name="code" /></a>}
+              {p.code && <a href={p.code} class="button icon">{p.code.includes('prefix-cache-thrashing') ? 'Code and data' : 'Code, data, registrations'} <Icon name="code" /></a>}
               <a href={p.project} class="button icon">Project page <Icon name="arrow" /></a>
             </p>
           </div>

@@ -26,13 +26,14 @@ export const PROFILE = {
   portrait: { src: '/img/portrait-960.webp', srcSmall: '/img/portrait-480.webp', width: 960, height: 1200 },
 } as const;
 
-/** Set to the assigned ID (e.g. '2612.xxxxx') once arXiv announces submit/8548871. */
-export const ARXIV_THRASHING_ID = '';
+/** arXiv identifier of the Prefix-Cache Thrashing preprint. */
+export const ARXIV_THRASHING_ID = '2612.29390';
 export const ARXIV_THRASHING = ARXIV_THRASHING_ID ? `https://arxiv.org/abs/${ARXIV_THRASHING_ID}` : '';
 export const ARXIV_THRASHING_PDF = ARXIV_THRASHING_ID ? `https://arxiv.org/pdf/${ARXIV_THRASHING_ID}` : '';
 
 export const ARXIV_TRAP = 'https://arxiv.org/abs/2611.08902';
 export const REPO_TRAP = 'https://github.com/AkshatValse/surviving-llm-stampede';
+export const REPO_THRASHING = 'https://github.com/AkshatValse/prefix-cache-thrashing';
 
 /** Home · About · Research · CV (the owner moved About up, next to Home). */
 export const NAV = [

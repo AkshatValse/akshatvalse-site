@@ -56,7 +56,7 @@ const DATA: ProjectData[] = [
     subtitle: 'Stability Limits and Admission Control in LLM Agent Serving',
     badge: 'Preprint',
     art: '/research/prefix-cache-thrashing/cover-art.svg',
-    artAlt: 'On a deep navy-to-plum background, seven warm coral, peach, and cream ribbons sweep from the left into a glowing vertical cream admission gate; to the right of the gate, four calm parallel horizontal channels in sky blue, lilac, apricot, and peach run cleanly to the right edge.',
+    artAlt: 'Concentric bands around a small navy core: the inner blue and violet rings are perfect circles, and further out the rims ripple more and more, warming through lilac and pink to peach at the edges.',
     title: 'Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving',
     short: 'Prefix-Cache Thrashing',
     advisor: 'Ali Jannesari',
@@ -64,7 +64,7 @@ const DATA: ProjectData[] = [
     status: 'Preprint',
     dates: 'Aug. 2026 - present',
     oneLiner:
-      'Proving that prefix hits cannot shift the FCFS/LRU stability threshold above all-miss capacity, showing how surges cascade across multi-replica clusters, and designing pool-sized session admission control that eliminates thrashing.',
+      'Proving that prefix hits cannot shift the FCFS/LRU stability threshold above all-miss capacity, showing how surges cascade across multi-replica clusters, and designing pool-sized session admission control that prevents thrashing.',
     tags: ['LLM serving', 'KV cache', 'admission control', 'queueing'],
     group: 'current',
     statusLine: ARXIV_THRASHING_ID
