@@ -165,7 +165,7 @@ const DATA: ProjectData[] = [
       'A forecast of a cumulative quantity is scored when its horizon ends, yet a miss can become certain before then. Developing a calibration method that uses this early, one-sided feedback.',
     tags: ['conformal prediction', 'delayed feedback', 'forecasting'],
     group: "course",
-    statusLine: "Course project, COMS 6730. Built an online calibrator that credits a forecast miss the moment it is certain. In simulation it removed 0.48 excess misses per upward volatility shift at 6 hours and 1.66 at 24 hours, for about 3% wider bounds. On 2023 Bitcoin and Ether data no effect passed the registered multiple-test correction, and the held-out 2024–2025 test was not run.",
+    statusLine: "Course project, COMS 6730. Built an online calibrator that credits a forecast miss the moment it is certain. In simulation it removed 0.48 excess misses per upward volatility shift at 6 hours and 1.66 at 24 hours, for about 3% wider bounds. On 2023 Bitcoin and Ether data no effect passed the registered multiple-test correction, and the held-out 2024–2025 test was not run. Code and tests are public on GitHub.",
     dated: "Fall 2026 course project (COMS 6730, Advanced Topics in Machine Learning).",
   },
 ];

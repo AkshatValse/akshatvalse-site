@@ -17,7 +17,7 @@ import Icon from '../../components/clarity/Icon.astro';
 import Tex from '../../components/Tex.astro';
 import CalibEarlyMiss from '../../components/widgets/CalibEarlyMiss.astro';
 
-const OVERVIEW = 'https://github.com/AkshatValse/neural-forecasting-research-overview';
+const REPO = 'https://github.com/AkshatValse/early-feedback-calibration';
 
 const ABSTRACT =
   'We study online calibration of risk forecasts for a cumulative quantity, such as the realized variance of an ' +
@@ -50,7 +50,7 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
   authors="by Akshat Valse"
   affiliation="Advised by Hongyang Gao, Department of Computer Science, Iowa State University"
   abstract={ABSTRACT}
-  buttons={[{ label: 'Overview', href: OVERVIEW, icon: 'github' }]}
+  buttons={[{ label: 'Code', href: REPO, icon: 'github' }]}
   info="Course Project · Fall 2026"
 >
   <!-- ======================================================= Introduction -->
@@ -130,9 +130,8 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
   <Container>
     <h1>What Is Known, and When</h1>
     <p class="text">
-      We first make the observation structure precise. The public overview states it in words; the
-      notation below is introduced for this page and describes what can be observed about a
-      forecast, and when, not how our calibrator uses it. Let <Tex src={String.raw`x_s\ge 0`} /> be
+      We first make the observation structure precise. The notation below describes what can be
+      observed about a forecast, and when, separate from how the calibrator uses it. Let <Tex src={String.raw`x_s\ge 0`} /> be
       the target’s increment at step <Tex src={String.raw`s`} />, and let a forecast issued at time
       <Tex src={String.raw`t`} /> have a horizon of <Tex src={String.raw`H`} /> steps and issued upper
       bound <Tex src={String.raw`\hat u_t`} />. Its target and its running partial sums are
@@ -374,10 +373,10 @@ const D1_COVERED = '72.0,330.0 92.3,304.3 112.7,302.5 133.0,301.8 153.3,300.3 17
       known early, so the two are identical.
     </p>
     <p class="text">
-      The report, code and experiment logs are not public.
+      Cleaned code, method specifications, Lemma 1 proof draft, and automated tests are public on GitHub.
     </p>
     <p class="text">
-      <a href={OVERVIEW} class="button icon">Public overview <Icon name="github" /></a>
+      <a href={REPO} class="button icon">Code &amp; tests <Icon name="github" /></a>
     </p>
   </Container>
 </ProjectLayout>
